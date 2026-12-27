@@ -2,8 +2,9 @@ import axios from 'axios'
 
 // ==================== CONFIGURATION ====================
 
-const API_BASE_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api`
-const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT || '10000')
+const configuredApiUrl = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://ednex.onrender.com' : 'http://localhost:5000')).trim().replace(/\/+$/, '');
+const API_BASE_URL = configuredApiUrl.endsWith('/api') ? configuredApiUrl : `${configuredApiUrl}/api`;
+const API_TIMEOUT = Math.max(60000, Number(import.meta.env.VITE_API_TIMEOUT) || 0);
 
 console.log('🔌 API Configuration:')
 console.log('   Base URL:', API_BASE_URL)
@@ -88,6 +89,7 @@ api.interceptors.request.use(
   (config) => {
     console.log(`📤 ${config.method.toUpperCase()} ${config.baseURL}${config.url}`)
     config.metadata = { startTime: Date.now() }
+    config.headers['X-Ednex-Branch']=sessionStorage.getItem('ednex.activeBranch.v1')||'all';
     const token = localStorage.getItem('authToken')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
@@ -229,10 +231,10 @@ function formatErrorMessage(error, context = 'API call') {
     const serverMessage = error.response.data?.message
     if (serverMessage) return serverMessage
     return `[${error.response.status}] ${error.response.statusText || 'Server Error'} - ${context}`
+  } else if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+    return 'The server is taking longer to respond. Please retry in a moment.'
   } else if (error.request) {
-    return `Network Error - Backend server not responding. Check if server is running on ${API_BASE_URL.split('/api')[0]}`
-  } else if (error.message === 'timeout of ' + API_TIMEOUT + 'ms exceeded') {
-    return `Request Timeout - API took longer than ${API_TIMEOUT}ms to respond`
+    return 'Cannot connect to the Fees server. Please retry in a moment.'
   } else {
     return error.message || `Unknown error during ${context}`
   }
@@ -412,6 +414,7 @@ export const fetchStudents = async (filters = {}) => {
     if (filters.city) params.append('city', filters.city)
     if (filters.courseId) params.append('courseId', filters.courseId)
     if (filters.classId) params.append('classId', filters.classId)
+    if (filters.branchId) params.append('branchId', filters.branchId)
     if (filters.status) params.append('status', filters.status)
 
     const queryString = params.toString()

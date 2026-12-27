@@ -67,6 +67,7 @@ export const getAllLeads = async (filters = {}) => {
 
     // Build query string from filters
     const params = new URLSearchParams();
+    if(filters.branch_id)params.append("branch_id",filters.branch_id);
     if (filters.follow_up_status && filters.follow_up_status !== 'all') {
       params.append('follow_up_status', filters.follow_up_status);
     }
@@ -251,6 +252,7 @@ const transformFormToApiPayload = (formData) => {
     email: formData.fatherEmail || formData.motherEmail || '',
     phone,
     desired_class: formData.grade || null,
+    branch_id: formData.branch_id || null,
     source: formData.leadSource || null,
     follow_up_status: 'pending',
     notes: buildNotesFromForm(formData),

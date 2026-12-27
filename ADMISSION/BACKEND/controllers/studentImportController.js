@@ -3,6 +3,7 @@
  * The rules are in utils/studentImport.js (shared with Super Admin).
  */
 import prisma from '../src/lib/prisma.js';
+import { withoutWorkspace } from '../src/workspace/runtime.js';
 import { readSheetRows, writeWorkbook } from '../utils/sheetFile.js';
 import {
   validateImport,
@@ -19,6 +20,11 @@ import {
   MAX_IMPORT_ROWS,
 } from '../utils/studentImport.js';
 
+// Check identifier uniqueness school-wide without exposing records from other branches.
+const checkIdentifiers = schoolId => (numbers,registers) => withoutWorkspace(()=>prisma.student.findMany({
+  where:{school_id:schoolId,OR:[{admission_number:{in:numbers,mode:'insensitive'}},{general_register_no:{in:registers,mode:'insensitive'}}]},
+  select:{admission_number:true,general_register_no:true}
+}));
 const actorOf = (req) => String(req.user?.name || req.user?.full_name || req.user?.email || req.user?.id || '').slice(0, 100) || null;
 
 const handle = (res, error, what) => {
@@ -55,7 +61,7 @@ export const downloadTemplate = async (req, res) => {
 
 export const previewImport = async (req, res) => {
   try {
-    const result = await validateImport(prisma, req.schoolId, sheetRowsFrom(req));
+    const result = await validateImport(prisma, req.schoolId, sheetRowsFrom(req), checkIdentifiers(req.schoolId));
     return res.json({ success: true, data: previewForClient(result) });
   } catch (error) {
     return handle(res, error, 'check the file');
@@ -69,6 +75,7 @@ export const runImport = async (req, res) => {
       sheetRows: sheetRowsFrom(req),
       fileName: req.file?.originalname,
       actor: actorOf(req),
+      checkIdentifiers: checkIdentifiers(req.schoolId),
     });
     return res.status(201).json({ success: true, data, message: `${data.student_count} students imported.` });
   } catch (error) {
@@ -146,3 +153,4 @@ export const addDocument = async (req, res) => {
     return handle(res, error, 'save the document');
   }
 };
+

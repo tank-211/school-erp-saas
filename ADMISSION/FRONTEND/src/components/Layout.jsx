@@ -1,4 +1,6 @@
 import { useState } from "react";
+import EdnexBrand from "./EdnexBrand.jsx";
+import { WorkspaceGate, WorkspaceSelector } from "../workspace/Workspace.jsx";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { LayoutDashboard, Users, TrendingUp, MessageSquare, UserCheck, FileText, ClipboardCheck, Award, CreditCard, GraduationCap, BarChart3, Shield, Settings as SettingsIcon, ChevronDown, ChevronRight, Building2, Upload, CheckSquare, Bell } from "lucide-react";
 import { LogoutButton } from "./LogoutButton";
@@ -16,6 +18,7 @@ const navItems = [
   { path: "/applications",  label: "Applications",        icon: FileText },
   { path: "/offers-seats",  label: "Offers & Seats",      icon: Award },
   { path: "/fees-payments", label: "Fees & Payments",     icon: CreditCard },
+  { path: "/student-documents", label: "Students & Documents", icon: FileText, adminOnly: true },
   { path: "/enrollment",    label: "Enrollment",          icon: GraduationCap },
   { path: "/reports",       label: "Reports",             icon: BarChart3 },
   { path: "/security",      label: "Security & Compliance", icon: Shield, adminOnly: true },
@@ -25,7 +28,7 @@ const navItems = [
   { path: "/settings",      label: "Settings",            icon: SettingsIcon },
 ];
 
-export function Layout() {
+function LayoutContent() {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -70,7 +73,7 @@ export function Layout() {
         {/* The signed-in user's own school (name and city from the school record) */}
         <div className="sidebar-logo">
           <div
-            className="school-badge"
+            className={`school-badge ${school?.logo ? "has-school-logo" : ""}`}
             role="button"
             tabIndex={0}
             onClick={toggleCollapse}
@@ -78,7 +81,7 @@ export function Layout() {
             title={school?.name || "School"}
             aria-label="Toggle navigation width"
           >
-            {initialsOf(school?.name)}
+            {school?.logo ? <img src={school.logo} alt={`${school.name || "School"} logo`} className="school-logo-image" /> : initialsOf(school?.name)}
           </div>
           {!collapsed && (
             <div className="logo-text-wrap">
@@ -90,6 +93,7 @@ export function Layout() {
           )}
         </div>
 
+        <WorkspaceSelector collapsed={collapsed}/>
         <nav className="sidebar-nav" aria-label="School ERP sections">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
@@ -120,11 +124,22 @@ export function Layout() {
       {/* Main Content */}
       <main className={`main-content ${collapsed ? "collapsed" : ""}`}>
         <header className="admission-topbar">
-          <div className="admission-topbar-title">{school?.name || "School ERP"}<span>Admissions</span></div>
-          <div className="admission-topbar-user"><Bell size={18} /><span>{user?.name || user?.email || "Staff"}</span><small>{user?.role || "Admission Team"}</small></div>
+          <div className="admission-topbar-title">
+            <div className="admission-header-emblem" aria-hidden="true">{school?.logo ? <img src={school.logo} alt="" /> : <GraduationCap size={23}/>}</div>
+            <div className="admission-header-school"><strong>{school?.name || "School ERP"}</strong><div className="admission-header-context">Admissions <ChevronRight size={12} /> {visibleNavItems.find(item => isActive(item.path))?.label || "Workspace"}</div></div>
+          </div>
+          <div className="admission-topbar-user">
+            <div className="admission-header-avatar" aria-hidden="true">{initialsOf(user?.name || user?.email || "Staff")}</div>
+            <div className="admission-header-person"><strong>{user?.name || user?.email || "Staff"}</strong><small>{user?.role === "admin" ? "School administrator" : user?.role || "Admission team"}</small></div>
+          </div>
         </header>
         <Outlet />
+        <EdnexBrand/>
       </main>
     </div>
   );
 }
+
+export function Layout(){return <WorkspaceGate><LayoutContent/></WorkspaceGate>;}
+
+

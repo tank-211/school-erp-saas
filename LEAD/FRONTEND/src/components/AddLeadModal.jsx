@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import * as XLSX from 'xlsx'
 import { createLead } from '../services/api'
 import './AddLeadModal.css'
 import { leadsAPI, usersAPI, reportsAPI } from "../services/api";
@@ -58,24 +59,21 @@ const initialForm = {
   motherFirstName: '', motherLastName: '', motherEmail: '',
   motherPhone: '', motherOccupation: '', motherCompany: '',
   // Lead Info
-  source: '', counselor: '', tag: '', notes: '',
+  source: '', counselor: '', branch: '', notes: '',
 }
 
 
 
 // Columns the bulk import reads (LEAD/BACKEND leadController bulk import)
-const TEMPLATE_HEADERS = ['Student First Name', 'Student Last Name', 'Father Phone', 'Father Email', 'Grade', 'Source', 'Status']
+const TEMPLATE_HEADERS = ['Student First Name','Student Last Name','Date of Birth','Gender','Grade','Current School','Father First Name','Father Last Name','Father Email','Father Phone','Father Occupation','Father Company','Mother First Name','Mother Last Name','Mother Email','Mother Phone','Mother Occupation','Mother Company','Source','Counselor ID','Branch','Notes','Status']
 
 const downloadTemplate = () => {
-  const csv = TEMPLATE_HEADERS.join(',') + '\n'
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'lead-import-template.csv'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
+  const book = XLSX.utils.book_new();
+  const sheet = XLSX.utils.aoa_to_sheet([TEMPLATE_HEADERS]);
+  sheet['!cols'] = TEMPLATE_HEADERS.map(h => ({wch: Math.max(18,h.length+3)}));
+  XLSX.utils.book_append_sheet(book, sheet, 'Leads');
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['Field','Instructions'],['Date of Birth','Format cell as Text, then type YYYY-MM-DD'],['Gender','Male, Female or Other'],['Father/Mother Phone','Format cell as Text to preserve digits'],['Counselor ID','Optional active school user ID'],['Branch','Exact branch name from Admission settings'],['Status','new, pending, contacted, interested, qualified, converted, admitted, inactive, lost'],['Required','Student first name and father phone; complete all mandatory fields for full lead data']]), 'Instructions');
+  XLSX.writeFile(book, 'lead-import-template.xlsx');
 }
 
 export default function AddLeadModal({ open, onClose }) {
@@ -88,7 +86,7 @@ export default function AddLeadModal({ open, onClose }) {
   const [file, setFile] = useState(null)
   const [counselors, setCounselors] = useState([]);
   // Classes (School Setup) and lead sources, from the school's own data
-  const [lookups, setLookups] = useState({ classes: [], sources: [] });
+  const [lookups, setLookups] = useState({ classes: [], sources: [], branches: [] });
   useEffect(() => {
     if (!open) return;
     reportsAPI.lookups().then((res) => setLookups(res.data)).catch(() => {});
@@ -235,6 +233,7 @@ export default function AddLeadModal({ open, onClose }) {
     source: form.source || undefined,
     notes: form.notes || undefined,
     assignedTo: form.counselor || undefined,
+    branchId: form.branch || undefined,
     status: 'new',
   };
 
@@ -428,6 +427,7 @@ export default function AddLeadModal({ open, onClose }) {
                   <span>Lead Information</span>
                 </div>
                 <div className="form-row">
+                  <div className="form-field half"><label className="field-label">School Branch</label><select className="field-select" value={form.branch} onChange={e => set('branch', e.target.value)}><option value="">Unassigned</option>{(lookups.branches || []).filter(b=>b.active).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
                   <S label="Lead Source" name="source" options={SOURCES} value={form.source} onChange={(e) => set('source', e.target.value)} error={errors.source}  half />
                   <div className="form-field half">
                     <label className="field-label">
@@ -494,7 +494,7 @@ export default function AddLeadModal({ open, onClose }) {
                 <p className="bulk-rules-title">File Requirements</p>
                 <ul>
                   <li>First row must be column headers</li>
-                  <li>Columns: Student First Name, Student Last Name, Father Phone (required), Father Email, Grade, Source, Status</li>
+                  <li>Includes all student, father, mother and lead information fields. Use the Instructions sheet; counselor ID and branch are optional.</li>
                   <li>Maximum 500 leads per upload</li>
                 </ul>
               </div>

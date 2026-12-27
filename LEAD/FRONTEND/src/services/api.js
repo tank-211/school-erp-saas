@@ -2,7 +2,12 @@
  * API Service for School CRM
  * Provides reusable functions for all backend API calls with JWT authentication
  */
-const API_BASE_URL = import.meta.env.VITE_API_URL;
+// Accept either the backend origin or an origin already ending in /api.
+// The Lead API routes are mounted under /api (including POST /api/auth/login).
+const configuredApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const API_BASE_URL = configuredApiUrl
+  ? (configuredApiUrl.endsWith('/api') ? configuredApiUrl : `${configuredApiUrl}/api`)
+  : (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api');
 // Token management utilities
 export const tokenManager = {
   // Get token from localStorage

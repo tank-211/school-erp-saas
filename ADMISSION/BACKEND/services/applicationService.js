@@ -93,7 +93,7 @@ export const createApplication = async (leadId, academicYearId, schoolId) => {
           school_id: BigInt(schoolId),
         },
         select: {
-          id: true,
+          id: true, branch_id:true,
         },
       });
 
@@ -157,6 +157,7 @@ export const createApplication = async (leadId, academicYearId, schoolId) => {
         data: {
           school_id: BigInt(schoolId),
           lead_id: BigInt(leadId),
+          branch_id: lead.branch_id,
           academic_year_id: BigInt(academicYearId),
           application_number: appNumber,
           current_step: 1,
@@ -304,10 +305,11 @@ export const getApplicationCounts = async (schoolId) => {
   };
 };
 
-export const getDraftApplications = async (schoolId) => {
+export const getDraftApplications = async (schoolId, branch) => {
   const applications = await prisma.application.findMany({
     where: {
       school_id: BigInt(schoolId),
+      ...(branch==="unassigned"?{branch_id:null}:/^\d+$/.test(String(branch))?{branch_id:BigInt(branch)}:{}),
       status: {
         in: ['in_progress', 'draft'],
       },
@@ -361,6 +363,7 @@ export const getApplications = async (schoolId, options = {}) => {
   const applications = await prisma.application.findMany({
     where: {
       school_id: BigInt(schoolId),
+      ...(options.branch==="unassigned"?{branch_id:null}:/^\d+$/.test(String(options.branch))?{branch_id:BigInt(options.branch)}:{}),
       ...statusFilter,
     },
     orderBy: {
@@ -442,7 +445,7 @@ export const getApplications = async (schoolId, options = {}) => {
   });
 };
 
-export const searchApplications = async (schoolId, query) => {
+export const searchApplications = async (schoolId, query, options = {}) => {
   const search = String(query || '').trim();
 
   if (!search) {
@@ -452,6 +455,7 @@ export const searchApplications = async (schoolId, query) => {
   const applications = await prisma.application.findMany({
     where: {
       school_id: BigInt(schoolId),
+      ...(options.branch==="unassigned"?{branch_id:null}:/^\d+$/.test(String(options.branch))?{branch_id:BigInt(options.branch)}:{}),
       OR: [
         {
           application_number: {
@@ -718,26 +722,35 @@ export const getApplicationProgress = async (applicationId, schoolId) => {
  * Save student info (Step 1)
  * POST /api/applications/:id/student-info
  */
-export const saveStudentInfo = async (applicationId, data) => {
+export const saveStudentInfo = async (applicationId, data, schoolId) => {
+  const {general_register_no,branch_id,...info}=data;
+  const gr=String(general_register_no||"").trim().toUpperCase();
+  if(!gr||gr.length>50)throw new Error("General Register No. is required (maximum 50 characters)");
   try {
     const result = await prisma.$transaction(async (tx) => {
-      const application = await tx.application.findUnique({
+      const application = await tx.application.findFirst({
         where: {
-          id: BigInt(applicationId),
+          id: BigInt(applicationId), school_id:BigInt(schoolId),
         },
         select: {
-          id: true,
+          id: true, school_id:true, branch_id:true,
         },
       });
 
       if (!application) {
         throw new Error('Application not found');
       }
-
+      const existingStudent=await tx.student.findFirst({where:{school_id:application.school_id,general_register_no:gr},select:{id:true}});
+      if(existingStudent)throw new Error("General Register No. already exists for this school");
+      let branch=application.branch_id;
+      if(branch_id!==undefined){
+        branch=branch_id?BigInt(branch_id):null;
+        if(branch!==null){const rows=await tx.$queryRaw`SELECT id FROM public.school_branch WHERE school_id=${application.school_id} AND id=${branch} AND (active=true OR id=${application.branch_id})`;if(!rows.length)throw new Error("Branch not found in this school");}
+      }
       // Convert HTML date input (YYYY-MM-DD)
       // into a JavaScript Date for Prisma DateTime.
       const normalizedData = {
-        ...data,
+        ...info,
         date_of_birth: data.date_of_birth
           ? new Date(`${data.date_of_birth}T00:00:00.000Z`)
           : null,
@@ -765,6 +778,8 @@ export const saveStudentInfo = async (applicationId, data) => {
         },
         data: {
           current_step: 2,
+          general_register_no:gr,
+          branch_id:branch,
           updated_at: new Date(),
         },
       });
@@ -774,6 +789,7 @@ export const saveStudentInfo = async (applicationId, data) => {
 
     return result;
   } catch (error) {
+    if(error.code==="P2002")throw new Error("General Register No. already exists for this school");
     throw new Error(
       `Failed to save student information: ${error.message}`
     );
@@ -1087,6 +1103,7 @@ export const submitApplication = async (applicationId) => {
           id: true,
           school_id: true,
           lead_id: true,
+          general_register_no:true,
           status: true,
         },
       });
@@ -1095,6 +1112,7 @@ export const submitApplication = async (applicationId) => {
         throw new Error('Application not found');
       }
 
+      if(!application.general_register_no)throw userError("General Register No. is required. Complete Student Information first.");
       // A lead may have drafts, but only one application per school/lead may
       // be submitted. Serialize this transition to avoid concurrent submits.
       if (application.lead_id !== null) {
@@ -1231,6 +1249,7 @@ export const getApplicationDetails = async (applicationId, schoolId) => {
       select: {
         id: true,
         school_id: true,
+        branch_id:true, general_register_no:true,
         academic_year_id: true,
         lead_id: true,
         application_number: true,
@@ -1306,6 +1325,7 @@ export const getApplicationDetails = async (applicationId, schoolId) => {
 
         id: application.id?.toString(),
         school_id: application.school_id?.toString(),
+        branch_id: application.branch_id?.toString() || null,
         academic_year_id: application.academic_year_id?.toString(),
         lead_id: application.lead_id?.toString(),
         assigned_to: application.assigned_to?.toString(),
@@ -1729,6 +1749,8 @@ export const startAdmissionFromApprovedApplication = async (
         data: {
           school_id: schoolIdBigInt,
           admission_number: admissionNumber,
+          branch_id: application.branch_id,
+          general_register_no: application.general_register_no,
           first_name: studentInfo.first_name,
           middle_name: studentInfo.middle_name || null,
           last_name: studentInfo.last_name || null,

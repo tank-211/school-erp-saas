@@ -6,6 +6,7 @@ import AuthLayout from './layouts/AuthLayout'
 import MainLayout from './layouts/MainLayout'
 import { publicRoutes, protectedRoutes } from './routes'
 import './App.css'
+import {PublicEnquiry} from './pages/PublicEnquiry.jsx'
 import LeadDetails from './pages/LeadDetails';
 import ApplicationDetails from "./pages/ApplicationDetails";
 
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
+        <Route path="/enquiry/:token" element={<PublicEnquiry/>}/>
         {/* PUBLIC ROUTES - Rendered without sidebar/header */}
         {publicRoutes.map((route) => (
           <Route
@@ -157,3 +159,4 @@ export default function App() {
     </BrowserRouter>
   )
 }
+

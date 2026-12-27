@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react"
 
 const SettingsContext = createContext()
-const API_URL = import.meta.env.VITE_API_URL;
+import { settingsAPI } from "../services/api";
 
 export const SettingsProvider = ({ children }) => {
   const [settings, setSettings] = useState(null)
@@ -15,12 +15,7 @@ export const SettingsProvider = ({ children }) => {
       setSettings(null)
       return Promise.resolve(null)
     }
-    return fetch(`${API_URL}/settings`, {
-      headers: {
-        Authorization: "Bearer " + token
-      }
-    })
-      .then(res => res.json())
+    return settingsAPI.getSettings()
       .then(data => {
         if (data?.success) setSettings(data.data)
         return data?.data || null

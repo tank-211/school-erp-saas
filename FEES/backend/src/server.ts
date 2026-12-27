@@ -18,6 +18,8 @@ import notificationRoutes from './routes/notificationRoutes';
 import bulkUploadRoutes from './routes/bulkUploadRoutes';
 import feeStructureRoutes from './routes/feeStructureRoutes';
 import schoolRoutes from './routes/schoolRoutes';
+import { authenticate } from './middleware/auth';
+import { mountWorkspace } from './workspace/runtime';
 
 const app = express();
 
@@ -30,13 +32,12 @@ const HOST = process.env.HOST || 'localhost';
 // Keep the allowlist explicit; set CORS_ORIGIN to a comma-separated list of
 // deployed frontend origins in each environment. Requests without an Origin
 // header (for example, server-to-server/webhook calls) are not browser CORS.
-const allowedCorsOrigins = (
-  process.env.CORS_ORIGIN ||
-  'http://localhost:5173,http://127.0.0.1:5173'
-)
-  .split(',')
-  .map((origin: string) => origin.trim())
-  .filter(Boolean);
+const allowedCorsOrigins = [
+  'https://ednex-fees.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  ...(process.env.CORS_ORIGIN || '').split(',').map((origin: string) => origin.trim()).filter(Boolean),
+];
 
 app.use(
   cors({
@@ -48,7 +49,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-Ednex-Branch'],
   })
 );
 
@@ -91,6 +92,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/bulk-upload', bulkUploadRoutes);
 // The caller's own school: letterhead details and class/year lists
+mountWorkspace(app,authenticate,prisma);
 app.use('/api/school', schoolRoutes);
 
 // 404 handler

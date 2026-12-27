@@ -5,6 +5,8 @@
  */
 
 import jwt from 'jsonwebtoken';
+import prisma from '../src/lib/prisma.js';
+import { authorizeWorkspace } from '../src/workspace/runtime.js';
 import { getJwtSecret } from '../utils/jwtSecret.js';
 import * as authQueries from '../db/queries/authQueries.js';
 import { getSchoolAccess, denySchoolAccess } from '../utils/schoolAccess.js';
@@ -94,6 +96,7 @@ export const authMiddleware = async (req, res, next) => {
       }
     }
 
+    if(tokenSchoolId)return await authorizeWorkspace(prisma,req,res,next);
     next();
   } catch (error) {
     if (error.name === 'TokenExpiredError') {

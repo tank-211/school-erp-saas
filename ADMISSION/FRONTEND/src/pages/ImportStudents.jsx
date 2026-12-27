@@ -118,7 +118,7 @@ function ImportTab({ onImported }) {
         <div className="card-header"><div className="card-title">1. Download the template</div></div>
         <div className="card-body">
           <p style={{ fontSize: 14, color: "var(--gray-600)", margin: "0 0 12px" }}>
-            One row per student: class and section, parents, this year's total fee, the amount already paid and the date of the last
+            General Register No. is mandatory and unique across the school. Leave Admission No. blank to generate it automatically. One row per student: class and section, parents, this year's total fee, the amount already paid and the date of the last
             payment, and Yes/No for each document the school already has. The <strong>Classes</strong> sheet lists your classes and
             sections exactly as they must be written. Leave Class empty for students whose class is not decided yet.
           </p>
@@ -187,7 +187,7 @@ function ImportTab({ onImported }) {
                 <div className="table-wrap" style={{ marginBottom: 14, maxHeight: 460, overflowY: "auto" }}>
                   <table className="table">
                     <thead>
-                      <tr><th>Row</th><th>Adm. No</th><th>Student</th><th>Class</th><th>Fee</th><th>Docs pending</th><th>Problems / notes</th></tr>
+                      <tr><th>Row</th><th>GR No.</th><th>Adm. No</th><th>Student</th><th>Class</th><th>Fee</th><th>Docs pending</th><th>Problems / notes</th></tr>
                     </thead>
                     <tbody>
                       {rows.map((r) => {
@@ -195,6 +195,7 @@ function ImportTab({ onImported }) {
                         return (
                           <tr key={r.row}>
                             <td>{r.row}</td>
+                            <td>{r.general_register_no || "—"}</td>
                             <td>{r.admission_number || "—"}</td>
                             <td>{r.name || "—"}</td>
                             <td>{r.class_label}</td>
@@ -442,6 +443,7 @@ export function ImportStudents() {
           <p className="page-sub">Bring in students admitted before the ERP — with their class, fees already paid and documents</p>
         </div>
       </div>
+      <div style={{marginBottom:14}}><a className="btn btn-ghost" href="/student-documents">Open student profiles &amp; bulk upload documents →</a></div>
       <div className="tabs" role="tablist">
         {[["import", "Import"], ["followup", "Needs attention"], ["history", "History"]].map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} className={`tab-btn ${tab === key ? "active" : ""}`} onClick={() => setTab(key)}>{label}</button>
@@ -455,3 +457,5 @@ export function ImportStudents() {
 }
 
 export default ImportStudents;
+
+

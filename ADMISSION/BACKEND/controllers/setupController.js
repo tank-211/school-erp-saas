@@ -420,10 +420,10 @@ export const deleteClass = async (req, res) => {
     }
 
     // Its (unused) sections go with it
-    await prisma.$transaction([
-      prisma.section.deleteMany({ where: { class_id: existing.id, school_id: req.schoolId } }),
-      prisma.school_class.delete({ where: { id: existing.id } }),
-    ]);
+    await prisma.$transaction(async tx=>{
+      await tx.section.deleteMany({ where: { class_id: existing.id, school_id: req.schoolId } });
+      await tx.school_class.delete({ where: { id: existing.id } });
+    });
 
     res.status(200).json({ success: true, message: 'Class deleted' });
   } catch (error) {

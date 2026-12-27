@@ -720,6 +720,7 @@ model service_provider_staff {
 model student {
   id                     BigInt                   @id @default(autoincrement())
   school_id              BigInt
+  general_register_no String? @db.VarChar(50)
   admission_number       String                   @db.VarChar(50)
   first_name             String                   @db.VarChar(100)
   middle_name            String?                  @db.VarChar(100)
@@ -954,3 +955,4 @@ model student_import_batch {
 
   @@index([school_id], map: "idx_student_import_batch_school_id")
 }
+

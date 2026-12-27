@@ -170,12 +170,12 @@ export const getApplicationCounts = async (req, res) => {
 export const getApplications = async (req, res) => {
   try {
     const { school_id } = req.user;
-    const { limit, offset, status } = req.query;
+    const { limit, offset, status, branch } = req.query;
 
     const applications = await applicationService.getApplications(school_id, {
       limit: limit ? parseInt(limit, 10) : undefined,
       offset: offset ? parseInt(offset, 10) : undefined,
-      status,
+      status, branch,
     });
 
     return res.status(200).json({
@@ -197,14 +197,14 @@ export const getApplications = async (req, res) => {
 export const searchApplications = async (req, res) => {
   try {
     const { school_id } = req.user;
-    const { query, limit } = req.query;
+    const { query, limit, branch } = req.query;
 
     if (!query || !String(query).trim()) {
       return res.status(200).json({ success: true, data: [] });
     }
 
     const applications = await applicationService.searchApplications(school_id, String(query).trim(), {
-      limit: limit ? parseInt(limit, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined, branch,
     });
 
     return res.status(200).json({
@@ -226,7 +226,7 @@ export const searchApplications = async (req, res) => {
 export const getDraftApplications = async (req, res) => {
   try {
     const { school_id } = req.user;
-    const drafts = await applicationService.getDraftApplications(school_id);
+    const drafts = await applicationService.getDraftApplications(school_id,req.query.branch);
 
     return res.status(200).json({
       success: true,
@@ -299,7 +299,7 @@ export const saveStudentInfo = async (req, res) => {
   try {
     const { id } = req.params;
     console.log(`📨 POST /api/applications/${id}/student-info`);
-    console.log("Incoming Body:", JSON.stringify(req.body, null, 2));
+    // Do not log personal application information.
 
     const {
       first_name, last_name, middle_name, date_of_birth, dob,
@@ -307,6 +307,8 @@ export const saveStudentInfo = async (req, res) => {
     } = req.body;
 
     const studentData = {
+      general_register_no: req.body.general_register_no,
+      branch_id: req.body.branch_id,
       first_name: first_name || req.body.firstName,
       last_name: last_name || req.body.lastName,
       middle_name: middle_name || req.body.middleName,
@@ -318,16 +320,16 @@ export const saveStudentInfo = async (req, res) => {
       email: student_email || req.body.email
     };
 
-    console.log("Mapped Student Data:", studentData);
+    // Student details are sensitive.
 
-    await applicationService.saveStudentInfo(id, studentData);
+    await applicationService.saveStudentInfo(id, studentData, req.user.school_id);
     res.json({
       success: true,
       message: 'Student information saved successfully'
     });
   } catch (error) {
-    console.error('❌ Error saving student info:', error);
-    res.status(500).json({
+    console.error('Error saving student info:', error.message);
+    res.status(/already exists/i.test(error.message)?409:/General Register|Branch not found|Invalid branch/i.test(error.message)?400:500).json({
       success: false,
       message: error.message
     });

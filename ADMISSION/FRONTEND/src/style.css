@@ -851,3 +851,20 @@ input, select, textarea { font-family: var(--font); }
 .admission-topbar-user{display:flex;align-items:center;gap:10px;color:var(--gray-700);font-size:14px}
 .admission-topbar-user small{color:var(--gray-500);padding-left:8px}
 @media(max-width:640px){.admission-topbar{padding:10px 14px;margin-top:52px}.admission-topbar-user small{display:none}.admission-topbar-title{font-size:14px}}
+
+/* School branding and compact, responsive admission header. */
+.school-badge.has-school-logo{background:#fff;border:1px solid #c8e4de;padding:3px;overflow:hidden}
+.school-logo-image{display:block;width:100%;height:100%;object-fit:contain}
+.admission-topbar{min-height:76px;background:linear-gradient(100deg,#fff 0%,#f5faf8 100%);border:1px solid #dfeae7;border-radius:14px;margin-bottom:18px;padding:12px 20px;box-shadow:0 3px 14px rgba(18,65,57,.045)}
+.admission-topbar-title{min-width:0;gap:12px}
+.admission-header-emblem{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center;border-radius:12px;border:1px solid #d3e8e2;color:#0f766e;background:#e8f5f0;overflow:hidden}
+.admission-header-emblem img{width:100%;height:100%;object-fit:contain;background:#fff;padding:3px}
+.admission-header-school{min-width:0}
+.admission-header-school strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:750;letter-spacing:-.25px}
+.admission-header-context{display:flex;gap:5px;align-items:center;font-size:12px;color:#52726a;font-weight:500;margin-top:4px}
+.admission-topbar-user{flex-shrink:0;border-left:1px solid #dce8e5;padding-left:18px;gap:10px}
+.admission-header-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:#0f766e;background:#e0f2ed;font-size:13px;font-weight:750}
+.admission-header-person{display:flex;flex-direction:column;gap:4px;max-width:220px}
+.admission-header-person strong{font-size:13px;color:#153b35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admission-topbar-user .admission-header-person small{font-size:11px;color:#52726a;padding:0;display:block;text-transform:capitalize}
+@media(max-width:640px){.admission-topbar{margin-top:52px;padding:10px;gap:8px;min-height:66px}.admission-header-emblem{width:36px;height:36px}.admission-header-school strong{font-size:13px}.admission-header-context{font-size:10px}.admission-topbar-user{padding-left:8px}.admission-header-person{display:none}.admission-header-avatar{width:32px;height:32px}}

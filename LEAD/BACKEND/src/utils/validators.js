@@ -19,6 +19,7 @@ export const changePasswordSchema = z.object({
 // Lead Validators
 // Lead Validators (UPDATED)
 export const createLeadSchema = z.object({
+  branchId: z.string().regex(/^\d+$/).optional(),
   studentFirstName: z.string().min(1, "First name required"),
   studentLastName: z.string().min(1, "Last name required"),
 
@@ -63,6 +64,7 @@ const LEAD_STATUS_VALUES = [
 ];
 
 export const updateLeadSchema = z.object({
+  branchId: z.union([z.string().regex(/^\d+$/),z.literal("")]).nullable().optional(),
   studentFirstName: z.string().optional(),
   studentLastName: z.string().optional(),
   dob: z.string().optional(),

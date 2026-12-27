@@ -680,3 +680,23 @@
  .sp-table{min-width:680px}.sp-dashboard-list-item{align-items:flex-start;flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){.sp-btn{transition:none}}
+
+
+/* Destructive school action: visually distinct, compact, and consistent with the dark admin theme. */
+.sp-btn-delete {
+  background: rgba(220, 38, 38, 0.14);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  white-space: nowrap;
+}
+
+.sp-btn-delete:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.28);
+  border-color: #f87171;
+  color: #fff;
+}
+
+.sp-btn-delete:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

@@ -305,6 +305,7 @@ export default function StudentFeeManagement() {
     if (q !== null) setSearch(q);
   }, [location.search]);
   const [yearFilter, setYearFilter] = useState("All Years");
+  const [branch,setBranch]=useState("");
   const [lookups, setLookups] = useState({ classes: [], academicYears: [] });
   const [serverStats, setServerStats] = useState(null);
   const [page, setPage] = useState(1);
@@ -329,7 +330,7 @@ export default function StudentFeeManagement() {
     const all = [];
     let failed = null;
     for (let p = 1, pages = 1; p <= pages && p <= 20; p++) {
-      const result = await fetchStudents({ page: p, limit: 100 });
+      const result = await fetchStudents({ page: p, limit: 100, branchId:branch });
       if (!result.success) { failed = result.error; break; }
       const data = result.data || {};
       all.push(...(data.students || []));
@@ -346,10 +347,10 @@ export default function StudentFeeManagement() {
   };
 
   useEffect(() => {
-    loadStudents();
     loadStats();
     fetchSchoolLookups().then((r) => { if (r.success) setLookups(r.data); });
   }, []);
+  useEffect(()=>{loadStudents();setPage(1);setSelectedRows([]);setSelectedId(null);},[branch]);
 
   useEffect(() => {
     if (!toast) return;
@@ -660,6 +661,7 @@ export default function StudentFeeManagement() {
       {/* Toolbar */}
       <div className="search-section">
         <div className="filter-bar">
+          <div className="filter-group"><select className="filter-select" aria-label="School Branch" value={branch} onChange={e=>setBranch(e.target.value)}><option value="">All branches</option><option value="unassigned">Unassigned</option>{(lookups.branches||[]).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
           <div className="input-wrap" style={{ flex: 2, minWidth: 220, maxWidth: 340 }}>
             <Search className="input-icon" size={15} />
             <input

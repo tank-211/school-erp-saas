@@ -235,3 +235,7 @@
   text-overflow: ellipsis;
   max-width: 150px;
 }
+
+/* Uploaded school logos stay in the existing badge, without cropping. */
+.school-badge.has-school-logo { background:#fff; border:1px solid #cbe7e2; overflow:hidden; padding:3px; }
+.school-logo-image { width:100%; height:100%; object-fit:contain; display:block; }

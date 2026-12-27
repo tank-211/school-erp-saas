@@ -5,6 +5,7 @@
  */
 
 import Login from './pages/Login';
+import {EnquiryShare} from './pages/PublicEnquiry.jsx';
 import Dashboard from './pages/Dashboard';
 import Leads from './pages/Leads';
 import Pipeline from './pages/Pipeline';
@@ -51,6 +52,7 @@ export const protectedRoutes = [
     icon: 'dashboard',
     showInMenu: true,
   },
+  {path: '/enquiry-share', element: <EnquiryShare/>, exact: true, label: 'Share Enquiry Form', showInMenu: true},
   {
     path: '/leads',
     element: <Leads />,

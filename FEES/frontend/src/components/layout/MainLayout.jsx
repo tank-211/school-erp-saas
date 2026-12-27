@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import EdnexBrand from '../EdnexBrand.jsx'
+import { WorkspaceGate } from '../../workspace/Workspace.jsx'
 import Sidebar from '../sidebar/Sidebar'
 import Navbar from '../navbar/Navbar'
 
@@ -11,10 +13,11 @@ const MainLayout = ({ children }) => {
     <Sidebar mobileOpen={mobileOpen} onNavigate={() => setMobileOpen(false)} />
     <div className="main-content">
       <Navbar />
-      <main>{children}</main>
+      <main>{children}<EdnexBrand/></main>
     </div>
   </div>
   )
 }
 
-export default MainLayout
+export default function BranchMainLayout(props){return <WorkspaceGate><MainLayout {...props}/></WorkspaceGate>;}
+

@@ -137,18 +137,18 @@ export async function getApplicationCounts() {
   };
 }
 
-export async function getDraftApplications() {
-  const data = await request(`${BASE_URL}/draft`, {
+export async function getDraftApplications(branch = "") {
+  const data = await request(`${BASE_URL}/draft?branch=${encodeURIComponent(branch)}`, {
     method: 'GET',
   });
 
   return Array.isArray(data.data) ? data.data : [];
 }
 
-export async function getApplications({ limit = 100, offset = 0 } = {}) {
+export async function getApplications({ limit = 100, offset = 0, branch = "" } = {}) {
   const params = new URLSearchParams({
     limit: String(limit),
-    offset: String(offset),
+    offset: String(offset), branch,
   });
 
   const data = await request(`${BASE_URL}?${params.toString()}`, {
@@ -158,13 +158,13 @@ export async function getApplications({ limit = 100, offset = 0 } = {}) {
   return Array.isArray(data.data) ? data.data : [];
 }
 
-export async function searchApplications(queryText, limit = 100) {
+export async function searchApplications(queryText, limit = 100, branch = "") {
   if (!queryText || !String(queryText).trim()) {
     return [];
   }
 
   const params = new URLSearchParams({
-    query: String(queryText).trim(),
+    query: String(queryText).trim(), branch,
     limit: String(limit),
   });
 

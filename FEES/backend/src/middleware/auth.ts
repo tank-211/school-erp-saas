@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken, decodeToken } from '../config/jwt';
 import { AuthenticationError, AuthorizationError } from './errorHandler';
 import logger from '../config/logger';
+import prisma from '../config/database';
+import { authorizeWorkspace } from '../workspace/runtime';
 import { getSchoolAccess, SchoolAccessError } from '../utils/schoolAccess';
 
 export const authenticate = async (
@@ -36,7 +38,7 @@ export const authenticate = async (
     }
 
     logger.debug('User authenticated', { userId: decoded.id, email: decoded.email });
-    next();
+    return await authorizeWorkspace(prisma,req,res,next);
   } catch (err: any) {
     if (err.name === 'TokenExpiredError') {
       next(new AuthenticationError('Token has expired'));

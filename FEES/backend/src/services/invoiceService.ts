@@ -19,6 +19,7 @@ export class InvoiceService {
             select: {
               id: true,
               admission_number: true,
+              branch_id: true,
               first_name: true,
               middle_name: true,
               last_name: true,
@@ -82,7 +83,7 @@ export class InvoiceService {
       Number(invoice.pending_amount);
 
     // School letterhead, the student's class/year, and what the invoice covers
-    const [school, admission, assignments] = await Promise.all([
+    const [school, admission, assignments, branding] = await Promise.all([
       prisma.school.findUnique({
         where: { id: invoice.school_id },
         select: { name: true, address: true, city: true, state: true, postal_code: true, phone: true, email: true },
@@ -100,7 +101,9 @@ export class InvoiceService {
         where: { student_id: student.id, school_id: invoice.school_id },
         select: { final_amount: true, fee_structure: { select: { fee_type: true } } },
       }),
+      prisma.$queryRaw<Array<{logo_data:string}>>`SELECT logo_data FROM public.school_branding WHERE school_id=${invoice.school_id}`,
     ]);
+    const branch = student.branch_id ? (await prisma.$queryRaw<Array<{name:string;address:string|null;email:string|null;phone:string|null;logo_data:string|null}>>`SELECT name,address,email,phone,logo_data FROM public.school_branch WHERE school_id=${invoice.school_id} AND id=${student.branch_id}`)[0] : null;
     const feeBreakdown = this.breakdownFromNotes(invoice.notes, assignments, totalAmount);
 
     return {
@@ -108,10 +111,11 @@ export class InvoiceService {
 
       school: school
         ? {
-            name: school.name,
-            address: [school.address, school.city, school.state, school.postal_code].filter(Boolean).join(', '),
-            phone: school.phone || null,
-            email: school.email || null,
+            name: branch?.name || school.name,
+            logo: branch?.logo_data || branding[0]?.logo_data || null,
+            address: branch?.address || [school.address, school.city, school.state, school.postal_code].filter(Boolean).join(', '),
+            phone: branch?.phone || school.phone || null,
+            email: branch?.email || school.email || null,
           }
         : null,
 

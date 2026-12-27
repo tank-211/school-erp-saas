@@ -1,4 +1,6 @@
 import React from 'react';
+import EdnexBrand from '../components/EdnexBrand.jsx';
+import { WorkspaceGate } from '../workspace/Workspace.jsx';
 import { useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
@@ -30,10 +32,12 @@ const MainLayout = ({
         <Header onAddLead={onAddLead} />
         <main className="app-main">
           {children}
+          <EdnexBrand/>
         </main>
       </div>
     </div>
   );
 };
 
-export default MainLayout;
+export default function BranchMainLayout(props){return <WorkspaceGate><MainLayout {...props}/></WorkspaceGate>;}
+

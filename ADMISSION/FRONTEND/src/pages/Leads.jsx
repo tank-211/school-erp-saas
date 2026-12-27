@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { fetchSchoolBranches } from "../services/schoolService.js";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
@@ -33,6 +34,8 @@ export function Leads() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [grade, setGrade] = useState("all");
+  const [branch,setBranch]=useState(""); const [branches,setBranches]=useState([]);
+  useEffect(()=>{fetchSchoolBranches().then(setBranches).catch(()=>{});},[]);
   const { classNames } = useSchoolSetup();
   const [showStatusDrop, setShowStatusDrop] = useState(false);
   const [openMenuId, setOpenMenuId] = useState(null);
@@ -56,7 +59,7 @@ export function Leads() {
     // Build filters for API
     const filters = {
       follow_up_status: status !== "all" ? status : undefined,
-      desired_class: grade !== "all" ? grade : undefined,
+      desired_class: grade !== "all" ? grade : undefined, branch_id:branch,
     };
 
     const result = await getAllLeads(filters);
@@ -73,7 +76,7 @@ export function Leads() {
   // Refetch when filters change
   useEffect(() => {
     fetchLeads();
-  }, [status, grade]);
+  }, [status, grade, branch]);
 
   // Client-side search filter
   const filtered = leads.filter((l) => {
@@ -233,6 +236,7 @@ export function Leads() {
                 </div>
               )}
             </div>
+            <select className="form-select" value={branch} onChange={e=>setBranch(e.target.value)}><option value="">All branches</option><option value="unassigned">Unassigned</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
             <select
               className="form-select"
               style={{ width: 140 }}

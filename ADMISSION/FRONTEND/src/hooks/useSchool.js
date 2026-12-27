@@ -18,13 +18,17 @@ export function useSchool() {
 
   useEffect(() => {
     let cancelled = false;
-    const load = () =>
-      axios
-        .get("/api/schools/me", { headers: getAuthHeader() })
-        .then((res) => {
-          if (!cancelled && res.data?.success) setSchool(res.data.data);
-        })
-        .catch(() => {});
+    const load = async () => {
+      const headers = getAuthHeader();
+      const [profile, branding] = await Promise.allSettled([
+        axios.get("/api/schools/me", { headers }),
+        axios.get("/api/schools/me/logo", { headers }),
+      ]);
+      if (cancelled) return;
+      if (profile.status === "fulfilled" && profile.value.data?.success) {
+        setSchool({ ...profile.value.data.data, logo: branding.status === "fulfilled" ? branding.value.data?.data?.logo || null : null });
+      }
+    };
     load();
     window.addEventListener("school-updated", load);
     return () => {

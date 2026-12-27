@@ -100,6 +100,8 @@ model app_user {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model application {
+  branch_id BigInt?
+  general_register_no String? @db.VarChar(50)
   id                        BigInt                     @id @default(autoincrement())
   school_id                 BigInt
   academic_year_id          BigInt
@@ -444,6 +446,7 @@ model invoice {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model lead {
+  branch_id BigInt?
   id                BigInt          @id @default(autoincrement())
   school_id         BigInt
   academic_year_id  BigInt
@@ -680,6 +683,8 @@ model service_provider_staff {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model student {
+  branch_id BigInt?
+  general_register_no String? @db.VarChar(50)
   id                     BigInt                   @id @default(autoincrement())
   school_id              BigInt
   admission_number       String                   @db.VarChar(50)

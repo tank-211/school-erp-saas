@@ -88,13 +88,15 @@ export default function Dashboard() {
 
   useEffect(() => {
     let active = true;
-    const fetchAll = async () => {
-      setLoading(true);
-      setError(null);
+    let pending = false;
+    const fetchAll = async (quiet=false) => {
+      if(pending)return; pending=true;
+      if(!quiet){setLoading(true);setError(null);}
       try {
         const response = await dashboardAPI.getCompleteDashboard();
         const data = response?.data || {};
         if (!active) return;
+        setError(null);
         setStats(data.stats || {});
         setPieData(Array.isArray(data.statusDistribution) ? data.statusDistribution : []);
         setTrendData(Array.isArray(data.enrollmentTrend) ? data.enrollmentTrend : []);
@@ -104,14 +106,17 @@ export default function Dashboard() {
       } catch (err) {
         if (!active) return;
         console.error('Dashboard error:', err);
-        setError(err.message || 'Failed to load dashboard. Please try again.');
+        if(!quiet)setError(err.message || 'Failed to load dashboard. Please try again.');
       } finally {
-        if (active) setLoading(false);
+        pending=false; if (active) setLoading(false);
       }
     };
 
     fetchAll();
-    return () => { active = false; };
+    const refresh=()=>{if(document.visibilityState==="visible")fetchAll(true);};
+    const timer=setInterval(refresh,30000);
+    window.addEventListener("focus",refresh);
+    return () => { active = false;clearInterval(timer);window.removeEventListener("focus",refresh); };
   }, [refreshKey]);
 
   const buildStatCards = () => {
@@ -448,3 +453,4 @@ function UserIcon() {
 function CalendarIcon() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>;
 }
+

@@ -1,13 +1,16 @@
 import { PrismaClient } from '@prisma/client';
 import logger from './logger';
+import { scopeClient } from '../workspace/runtime';
 
-const prisma = new PrismaClient({
+const basePrisma = new PrismaClient({
   log: [
     { emit: 'event', level: 'query' },
     { emit: 'event', level: 'error' },
     { emit: 'event', level: 'warn' },
   ],
 });
+
+const prisma = scopeClient(basePrisma) as typeof basePrisma;
 
 // Log Prisma queries in development
 if (process.env.NODE_ENV === 'development') {

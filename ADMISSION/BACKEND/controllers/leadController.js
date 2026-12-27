@@ -86,6 +86,11 @@ export const createLead = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'No academic year configured for this school.' });
     }
 
+    if(req.body.branch_id){
+      if(!/^\d+$/.test(String(req.body.branch_id)))return res.status(400).json({success:false,message:"Invalid branch"});
+      const branches=await prisma.$queryRaw`SELECT id FROM public.school_branch WHERE school_id=${BigInt(req.user.school_id)} AND id=${BigInt(req.body.branch_id)} AND active=true`;
+      if(!branches.length)return res.status(400).json({success:false,message:"Branch not found in this school"});
+    }
     // Build lead data - school_id and created_by come from auth, never from body
     const data = {
       ...req.body,
@@ -119,10 +124,11 @@ export const getAllLeads = async (req, res, next) => {
 
     console.log("ADMISSION USER:", req.user);
     console.log("ADMISSION SCHOOL ID:", school_id);
-    const { follow_up_status, desired_class, assigned_to, search, limit } = req.query;
+    const { follow_up_status, desired_class, assigned_to, search, limit, branch_id } = req.query;
 
     const leads = await leadQueries.getAllLeads(school_id, {
       follow_up_status,
+      branch_id,
       desired_class,
       assigned_to,
       search,

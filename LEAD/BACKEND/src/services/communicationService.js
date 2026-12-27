@@ -1,7 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import prisma from "../prisma/index.js";
 import { sendSchoolEmail, sendSchoolSms, sendSchoolWhatsApp, schoolChannelStatus } from "../utils/schoolMessenger.js";
 
-const prisma = new PrismaClient();
+
 
 // communication_log columns: school_id, recipient_type, recipient_id, channel,
 // subject, message, status, sent_at, created_by, created_at.
