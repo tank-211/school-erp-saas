@@ -5,7 +5,7 @@ import "../style.css";
 import { createLead } from "../services/leadService.js";
 import { getToken } from "../utils/authToken.js";
 import { useSchoolSetup } from "../hooks/useSchoolSetup";
-import { fetchSchoolCounselors } from "../services/schoolService.js";
+import { fetchSchoolBranches, fetchSchoolCounselors } from "../services/schoolService.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export function AddLead() {
@@ -33,6 +33,7 @@ export function AddLead() {
     counselor: "",
     priority: "",
     notes: "",
+    branch_id: "",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +42,8 @@ export function AddLead() {
   const { classNames, loading: classesLoading, error: classesError } = useSchoolSetup();
   const { user } = useAuth();
   const [counselors, setCounselors] = useState([]);
+  const [branches,setBranches]=useState([]);
+  useEffect(()=>{fetchSchoolBranches().then(setBranches).catch(()=>{});},[]);
 
   useEffect(() => {
     if (!user?.school_id) return;
@@ -142,6 +145,7 @@ export function AddLead() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="form-group mb-4"><label className="form-label">School Branch</label><select className="form-select" value={form.branch_id} onChange={e=>set("branch_id",e.target.value)}><option value="">Unassigned</option>{branches.filter(b=>b.active).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
         {/* Student Info */}
         <div className="card">
           <div className="card-body">

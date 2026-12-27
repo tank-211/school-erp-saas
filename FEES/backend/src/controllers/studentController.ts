@@ -87,7 +87,7 @@ export const searchStudents = async (req: Request, res: Response) => {
       search,
       city,
       courseId,
-      classId,
+      classId, branchId,
       status,
     } = req.query;
 
@@ -111,6 +111,7 @@ export const searchStudents = async (req: Request, res: Response) => {
       city: typeof city === 'string' ? city : undefined,
       courseId: typeof courseId === 'string' ? courseId : undefined,
       classId: typeof classId === 'string' ? classId : undefined,
+      branchId: typeof branchId === 'string' ? branchId : undefined,
       status: typeof status === 'string' ? status : undefined,
       page: pageNumber,
       limit: limitNumber,

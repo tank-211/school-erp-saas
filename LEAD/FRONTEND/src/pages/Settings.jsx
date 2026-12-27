@@ -52,7 +52,6 @@ function Toggle({ enabled, onToggle }) {
 }
 
 function ProfileTab() {
-  const { refresh: refreshSettings } = useSettings()
   const [form, setForm] = useState({
     schoolName: '',
     email: '',
@@ -88,31 +87,6 @@ function ProfileTab() {
               .catch(err => console.error("❌ FINAL ERROR:", err))
     }, [])
 
-  const handleChange = (key, value) => {
-    setForm(prev => ({ ...prev, [key]: value }))
-  }
-
-  const handleSave = async () => {
-    // The school name is not sent: Super Admin sets it
-    const res = await authFetch('/api/settings/profile', {
-      method: 'PUT',
-      body: JSON.stringify({
-        email: form.email,
-        phone: form.phone
-      })
-    })
-    const body = await res.json().catch(() => ({}))
-    if (!res.ok || body.success === false) {
-      alert(body.message || 'Could not save the school contact details')
-      return
-    }
-
-    // Header and sidebar pick up the saved details
-    await refreshSettings?.()
-
-    alert('School contact details saved')
-  }
-  
   return(
     <div className="settings-panel">
       <h3 className="panel-title">Profile Settings</h3>
@@ -128,13 +102,13 @@ function ProfileTab() {
       </div>
       <div className="form-group">
         <label className="form-label">Email</label>
-        <input className="form-input" value={form.email} onChange={(e) => handleChange('email', e.target.value)} />
+        <input className="form-input" value={form.email} readOnly disabled />
       </div>
       <div className="form-group">
         <label className="form-label">Phone</label>
-        <input className="form-input" value={form.phone} onChange={(e) => handleChange('phone', e.target.value)} />
+        <input className="form-input" value={form.phone} readOnly disabled />
       </div>
-      <button className="btn-save" onClick={handleSave}>Update School Information</button>
+      <p>To update school contact details, logo or branches, use Admission → Settings.</p>
     </div>
   )
 }

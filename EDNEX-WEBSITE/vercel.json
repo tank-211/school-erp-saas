@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/public/school-registrations",
+      "destination": "https://ednex-superadmin.onrender.com/api/public/school-registrations"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -23,6 +23,7 @@ import { Settings } from "./pages/Settings";
 import { Login } from "./pages/Login";
 import { AdminPortal } from "./pages/AdminPortal";
 import { SchoolSetup } from "./pages/SchoolSetup";
+import { StudentDocuments } from "./pages/StudentDocuments";
 import { ImportStudents } from "./pages/ImportStudents";
 import LeadDetails from "./pages/LeadDetails";
 import ApplicationDetails from "./pages/ApplicationDetails";
@@ -71,6 +72,8 @@ export default function App() {
           <Route path="fees-payments" element={<FeesPayments />} />
           <Route path="fees/invoice/:id" element={<InvoiceDetail />} />
           <Route path="enrollment" element={<Enrollment />} />
+          <Route path="student-documents" element={<ProtectedRoute role="admin"><StudentDocuments /></ProtectedRoute>} />
+          <Route path="student-documents/:studentId" element={<ProtectedRoute role="admin"><StudentDocuments /></ProtectedRoute>} />
           <Route path="admission/resume/:id"element={<AdmissionResume />}/>
           <Route path="reports" element={<Reports />} />
           <Route
@@ -108,3 +111,4 @@ export default function App() {
     </BrowserRouter>
   );
 }
+

@@ -1,3 +1,4 @@
+import { withoutWorkspace } from "../src/workspace/runtime.js";
 import prisma from '../src/lib/prisma.js';
 import { serializeBigInt } from '../utils/bigintSerializer.js';
 
@@ -176,7 +177,8 @@ async function getOwnSchool(req, res) {
   try {
     const school = await prisma.school.findUnique({ where: { id: req.schoolId } });
     if (!school) return res.status(404).json({ success: false, message: 'School not found' });
-    res.json({ success: true, data: schoolProfile(school) });
+    const branch=req.workspace?.branchId?(await prisma.$queryRaw`SELECT name,address,email,phone FROM public.school_branch WHERE id=${BigInt(req.workspace.branchId)} AND school_id=${req.schoolId}`)[0]:null;
+    res.json({ success: true, data: {...schoolProfile(school),...(branch||{})} });
   } catch (error) {
     console.error('Get own school error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to load school details' });
@@ -187,6 +189,7 @@ async function getOwnSchool(req, res) {
 async function updateOwnSchool(req, res) {
   const data = {};
   for (const [field, max] of Object.entries(EDITABLE_SCHOOL_FIELDS)) {
+    if (req.workspace?.branchId && !["address","email","phone"].includes(field)) continue;
     if (req.body?.[field] === undefined) continue;
     const value = req.body[field] === null ? '' : String(req.body[field]).trim();
     if (value.length > max) {
@@ -201,6 +204,10 @@ async function updateOwnSchool(req, res) {
     return res.status(400).json({ success: false, message: 'Nothing to update' });
   }
   try {
+    if(req.workspace?.branchId){
+      const branch=await withoutWorkspace(()=>prisma.$queryRaw`UPDATE public.school_branch SET address=${data.address??null},email=${data.email??null},phone=${data.phone??null} WHERE id=${BigInt(req.workspace.branchId)} AND school_id=${req.schoolId} RETURNING name,address,email,phone`);
+      return res.json({success:true,message:"Branch contact details saved",data:branch[0]});
+    }
     const school = await prisma.school.update({
       where: { id: req.schoolId },
       data: { ...data, updated_at: new Date(), updated_by: String(req.user.email || req.user.id).slice(0, 100) },

@@ -60,6 +60,7 @@ function SchoolManagement() {
   // Changes are for Super Admins only; other staff roles view
   const canEdit = isSuperAdmin();
   const [schools, setSchools] = useState([]);
+  const [registrationRequests, setRegistrationRequests] = useState([]);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -67,6 +68,7 @@ function SchoolManagement() {
   const [loadError, setLoadError] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   // Shown once after creating a school, so the credentials can be handed over
   const [created, setCreated] = useState(null);
@@ -78,9 +80,10 @@ function SchoolManagement() {
 
     const loadSchools = async () => {
       try {
-        const data = await superAdminService.getSchools();
+        const [data, requests] = await Promise.all([superAdminService.getSchools(), superAdminService.getSchoolRegistrationRequests()]);
         if (!cancelled) {
           setSchools(data);
+          setRegistrationRequests(requests);
         }
       } catch (err) {
         if (!cancelled) {
@@ -192,6 +195,43 @@ function SchoolManagement() {
     );
   };
 
+  const handleDeleteSchool = async (school) => {
+    if (!canEdit || deletingId !== null) return;
+    const typedName = window.prompt(
+      `Permanently delete "${school.name}" and all school-scoped records? This cannot be undone. Type the exact school name to continue:`,
+    );
+    if (typedName === null) return;
+    if (typedName.trim() !== school.name) {
+      setError("School name did not match. Nothing was deleted.");
+      return;
+    }
+
+    setDeletingId(String(school.id));
+    setError("");
+    setNotice("");
+    try {
+      const result = await superAdminService.deleteSchool(school.id, typedName.trim());
+      setNotice(result.message || `${school.name} was deleted.`);
+      setSchools(await superAdminService.getSchools());
+      setLoadError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const updateRegistrationRequest = async (request, status) => {
+    if (!canEdit) return;
+    try {
+      await superAdminService.updateSchoolRegistrationRequest(request.id, status);
+      setRegistrationRequests(await superAdminService.getSchoolRegistrationRequests());
+      setNotice(`Request ${request.reference} marked as ${status}.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const handleEditPlan = async (school) => {
     const nextPlan = window.prompt(
       "Enter new plan type (trial/basic/pro/ultimate):",
@@ -225,6 +265,32 @@ function SchoolManagement() {
           {notice}
         </div>
       )}
+
+      <div className="sp-card" style={{ marginTop: "16px", marginBottom: "16px" }}>
+        <h2 style={{ marginTop: 0 }}>New School Registration Requests ({registrationRequests.filter((item) => item.status === "pending").length} pending)</h2>
+        <p className="sp-subtitle">Requests submitted from the public Ednex website. Review each request, then use Add School to provision the tenant and first admin account.</p>
+        {registrationRequests.length ? (
+          <div style={{ overflowX: "auto" }}>
+            <table className="sp-table">
+              <thead><tr><th>Reference / School</th><th>Contact</th><th>Location</th><th>Received</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>{registrationRequests.map((request) => (
+                <tr key={request.id}>
+                  <td><b>{request.reference}</b><br />{request.school_name}<br /><small>{request.school_email}</small></td>
+                  <td>{request.contact_name}<br />{request.contact_email}<br />{request.phone}</td>
+                  <td>{request.city}, {request.state}, {request.country}</td>
+                  <td>{new Date(request.created_at).toLocaleString()}</td>
+                  <td>{request.status}</td>
+                  <td><div className="sp-row-actions">
+                    <button className="sp-btn sp-btn-primary" type="button" disabled={!canEdit || request.status === "contacted"} onClick={() => { setForm({ ...EMPTY_FORM, name: request.school_name, email: request.school_email, phone: request.phone, city: request.city, admin_name: request.contact_name, admin_email: request.contact_email }); setShowAddForm(true); document.querySelector('.sp-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>Create school</button>
+                    <button className="sp-btn sp-btn-ghost" type="button" disabled={!canEdit || request.status === "contacted"} onClick={() => updateRegistrationRequest(request, "contacted")}>Mark contacted</button>
+                    <button className="sp-btn sp-btn-danger" type="button" disabled={!canEdit || request.status === "rejected"} onClick={() => updateRegistrationRequest(request, "rejected")}>Reject</button>
+                  </div></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : <p className="sp-empty">No school registration requests yet.</p>}
+      </div>
 
       <div className="sp-toolbar" style={{ marginTop: "16px" }}>
         <input
@@ -600,6 +666,15 @@ function SchoolManagement() {
                       >
                         Import students
                       </Link>
+                      <button
+                        className="sp-btn sp-btn-delete"
+                        type="button"
+                        disabled={!canEdit || deletingId !== null}
+                        title={canEdit ? "Permanently delete this school and its associated records" : VIEW_ONLY_HINT}
+                        onClick={() => handleDeleteSchool(school)}
+                      >
+                        {deletingId === String(school.id) ? "Deleting..." : "Delete school"}
+                      </button>
                     </div>
                   </td>
                 </tr>

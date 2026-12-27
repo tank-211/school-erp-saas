@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import './Pipeline.css';
-const API_URL = import.meta.env.VITE_API_URL;
+const apiBase = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const API_URL = apiBase.endsWith('/api') ? apiBase : `${apiBase}/api`;
 
 // Columns, leads and conversion all come from GET /api/pipeline, which derives
 // each lead's stage from its status and application (see pipelineService.js).

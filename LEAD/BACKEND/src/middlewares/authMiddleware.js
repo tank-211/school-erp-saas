@@ -1,3 +1,5 @@
+import prisma from "../prisma/index.js";
+import { authorizeWorkspace } from "../workspace/runtime.js";
 import { verifyToken } from "../utils/jwt.js";
 import { errorResponse } from "../utils/response.js";
 import { getSchoolAccess } from "../utils/schoolAccess.js";
@@ -37,7 +39,7 @@ export const authMiddleware = async (req, res, next) => {
       }
     }
 
-    next();
+    return await authorizeWorkspace(prisma,req,res,next);
   } catch (error) {
     res.status(401).json(errorResponse("Authentication failed"));
   }

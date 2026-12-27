@@ -1,4 +1,5 @@
 import pkg from '@prisma/client';
+import { scopeClient } from '../workspace/runtime.js';
 
 const { PrismaClient } = pkg;
 
@@ -6,8 +7,8 @@ const { PrismaClient } = pkg;
 // run. On a database connection that has just woken up that is too short and
 // the request fails midway ("Transaction not found"). These apply to every
 // transaction that does not set its own limits.
-const prisma = new PrismaClient({
+const prisma = scopeClient(new PrismaClient({
   transactionOptions: { maxWait: 10000, timeout: 30000 },
-});
+}));
 
 export default prisma;

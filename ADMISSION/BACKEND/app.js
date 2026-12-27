@@ -1,4 +1,9 @@
 import express from 'express';
+import studentDocumentRoutes from './routes/studentDocumentRoutes.js';
+import { serveCloudUpload, persistDocument, readDocument, discardNewDocument } from './utils/documentStorage.js';
+import { mountWorkspace } from './src/workspace/runtime.js';
+import { authMiddleware } from './middleware/auth.js';
+import prisma from './src/lib/prisma.js';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -37,6 +42,25 @@ const __dirname = path.dirname(__filename);
 
 // Create Express app
 const app = express();
+// One disposable, non-student round-trip per service boot verifies write/read permissions.
+let documentStorageStatus = 'checking';
+(async () => {
+  let test;
+  try {
+    const sample = Buffer.from('%PDF-1.4 edneX storage readiness check');
+    test = await persistDocument(sample);
+    const result = await readDocument(test.path);
+    if (!result?.buffer.equals(sample)) throw new Error('Storage readiness mismatch');
+    documentStorageStatus = 'ready';
+    console.info('Private document storage readiness succeeded');
+  } catch (error) {
+    documentStorageStatus = 'unavailable';
+    console.error('Private document storage readiness failed:', error.name, error.code || '', error.$metadata?.httpStatusCode || '');
+  } finally {
+    if (test) await discardNewDocument(test.filename).catch(() => {});
+  }
+})();
+
 
 // Behind Render's proxy: use the visitor's IP (for login rate limits), not the proxy's
 app.set('trust proxy', 1);
@@ -55,11 +79,11 @@ app.use(
 );
 
 // Body parser middleware
-app.use(express.json());
+app.use(express.json({limit:"1mb"}));
 app.use(express.urlencoded({ extended: true }));
 // Uploaded documents are served only through short-lived signed links
 // (see utils/signedUploads.js). JSON responses get their /uploads links signed.
-app.use('/uploads', verifySignedUpload, express.static(path.resolve(__dirname, process.env.UPLOAD_DIR || './uploads')));
+app.use('/uploads', verifySignedUpload, serveCloudUpload, express.static(path.resolve(__dirname, process.env.UPLOAD_DIR || './uploads')));
 app.use(signUploadUrlsInResponse);
 
 // Request logging middleware
@@ -76,6 +100,7 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
     message: 'Server is running',
+    documentStorage: documentStorageStatus,
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
   });
@@ -107,9 +132,11 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 
 // School routes
+mountWorkspace(app,authMiddleware,prisma,{manage:true});
 app.use('/api/schools', schoolRoutes);
 
 // Student routes
+app.use('/api/student-documents', studentDocumentRoutes);
 app.use('/api/students', studentRoutes);
 
 // Lead routes
@@ -227,3 +254,4 @@ app.use((error, req, res, next) => {
 });
 
 export default app;
+

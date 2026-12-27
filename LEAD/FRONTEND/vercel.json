@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://lead-backend-zsor.onrender.com/api/$1"
+      "destination": "https://ednex-lead.onrender.com/api/$1"
     },
     {
       "source": "/(.*)",

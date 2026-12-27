@@ -80,6 +80,24 @@ export const superAdminService = {
     }
   },
 
+  async getSchoolRegistrationRequests() {
+    try {
+      const response = await superAdminApi.get('/school-registration-requests')
+      return response.data.registrations || []
+    } catch (error) {
+      throw createServiceError(error, 'Failed to load school registration requests.')
+    }
+  },
+
+  async updateSchoolRegistrationRequest(id, status) {
+    try {
+      const response = await superAdminApi.patch(`/school-registration-requests/${id}`, { status })
+      return response.data.registration
+    } catch (error) {
+      throw createServiceError(error, 'Failed to update registration request.')
+    }
+  },
+
   async getSchools() {
     try {
       const response = await superAdminApi.get('/schools')
@@ -104,6 +122,15 @@ export const superAdminService = {
       return response.data
     } catch (error) {
       throw createServiceError(error, 'Failed to update school.')
+    }
+  },
+
+  async deleteSchool(id, confirmName) {
+    try {
+      const response = await superAdminApi.delete(`/schools/${id}`, { data: { confirm_name: confirmName } })
+      return response.data
+    } catch (error) {
+      throw createServiceError(error, 'Failed to delete school.')
     }
   },
 

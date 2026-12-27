@@ -15,6 +15,7 @@ import {
   Clock,
 } from "lucide-react";
 import { useApplication } from "../hooks/useApplication";
+import { fetchSchoolBranches } from "../services/schoolService.js";
 import { useSchoolSetup } from "../hooks/useSchoolSetup";
 import "../style.css";
 import ParentForm from "./ParentForm";
@@ -222,8 +223,11 @@ export function MultiStepApplication() {
   const [previewItem, setPreviewItem] = useState(null);
   const { classNames: setupClassNames, years: setupYears, activeYear } = useSchoolSetup();
 
+  const [branches,setBranches]=useState([]);
+  useEffect(()=>{fetchSchoolBranches().then(setBranches).catch(()=>{});},[]);
   // Step 1: Student Information
   const [studentForm, setStudentForm] = useState({
+    general_register_no:"", branch_id:"",
     first_name: "",
     last_name: "",
     middle_name: "",
@@ -273,6 +277,7 @@ export function MultiStepApplication() {
       const si = details.student_info;
       console.log("✅ Using saved student info:", si);
       setStudentForm({
+        general_register_no: details.application?.general_register_no || "", branch_id: String(details.application?.branch_id || ""),
         first_name: si.first_name || "",
         last_name: si.last_name || "",
         middle_name: si.middle_name || "",
@@ -300,6 +305,7 @@ export function MultiStepApplication() {
       // Use lead_ prefixed fields for auto-fill
       setStudentForm((prev) => ({
         ...prev,
+        general_register_no: app.general_register_no || "", branch_id: String(app.branch_id || ""),
         first_name: app.lead_first_name || "",
         last_name: app.lead_last_name || "",
         // The lead's email and phone belong to the parent (pre-filled on the
@@ -480,6 +486,7 @@ export function MultiStepApplication() {
       // Validate and save current step
       if (step === 1) {
         const studentErrors = {
+          student_general_register_no: !studentForm.general_register_no?.trim(),
           student_first_name: !studentForm.first_name?.trim(),
           student_last_name: !studentForm.last_name?.trim(),
           student_date_of_birth: !studentForm.date_of_birth,
@@ -1027,6 +1034,7 @@ export function MultiStepApplication() {
             </div>
           </div>
           <div className="card-body">
+            <div className="grid-2 gap-4 mb-4"><div className="form-group"><label className="form-label">General Register No. <span className="req">*</span></label><input id="student_general_register_no" className="form-input" disabled={isReadOnly} maxLength={50} required value={studentForm.general_register_no} onChange={e=>setStudentForm(p=>({...p,general_register_no:e.target.value}))}/></div><div className="form-group"><label className="form-label">School Branch</label><select className="form-select" disabled={isReadOnly} value={studentForm.branch_id} onChange={e=>setStudentForm(p=>({...p,branch_id:e.target.value}))}><option value="">Unassigned</option>{branches.filter(b=>b.active||String(b.id)===studentForm.branch_id).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></div></div>
             <div className="grid-2 gap-4 mb-4">
               <div className="form-group">
                 <label className="form-label">

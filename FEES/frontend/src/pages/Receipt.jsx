@@ -126,6 +126,7 @@ const Receipt = () => {
       <div style={{ maxWidth: '700px', margin: '0 auto', backgroundColor: '#fff', borderRadius: '12px', boxShadow: '0 2px 12px rgba(0,0,0,0.1)', overflow: 'hidden' }}>
         {/* School letterhead */}
         <div style={{ padding: '20px 30px', borderBottom: '1px solid #eee', textAlign: 'center' }}>
+          {school.logo && <img src={school.logo} alt={`${school.name || 'School'} logo`} style={{display:'block',width:'90px',height:'90px',objectFit:'contain',margin:'0 auto 10px'}} />}
           <h2 style={{ margin: 0, color: '#333', fontSize: '20px' }}>{school.name || 'School'}</h2>
           {school.address && <p style={{ margin: '4px 0 0', color: '#666', fontSize: '13px' }}>{school.address}</p>}
           {contact && <p style={{ margin: '2px 0 0', color: '#666', fontSize: '13px' }}>{contact}</p>}

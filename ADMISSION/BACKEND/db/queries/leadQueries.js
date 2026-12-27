@@ -4,6 +4,7 @@ export const createLead = async (data) => {
   return await prisma.lead.create({
     data: {
       school_id: BigInt(data.school_id),
+      branch_id: data.branch_id ? BigInt(data.branch_id) : null,
       academic_year_id: data.academic_year_id
         ? BigInt(data.academic_year_id)
         : null,
@@ -29,12 +30,15 @@ export const getAllLeads = async (school_id, filters = {}) => {
     desired_class,
     assigned_to,
     search,
-    limit
+    limit, branch_id
   } = filters;
 
   const where = {
     school_id: BigInt(school_id)
   };
+
+  if(branch_id==="unassigned")where.branch_id=null;
+  else if(branch_id&&/^\d+$/.test(String(branch_id)))where.branch_id=BigInt(branch_id);
 
   // 'new' is what older Pipeline moves wrote for "New Inquiry"; it means pending
   if (follow_up_status) {

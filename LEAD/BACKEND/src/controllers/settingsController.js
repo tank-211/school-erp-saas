@@ -1,7 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import { currentWorkspace } from "../workspace/runtime.js";
+import prisma from "../prisma/index.js";
 import bcrypt from "bcryptjs";
 
-const prisma = new PrismaClient();
+
 
 // 🔥 SINGLE SOURCE OF TRUTH
 const DEFAULT_SETTINGS = {
@@ -31,13 +32,15 @@ export const getSettings = async (req, res) => {
       where: { id: BigInt(req.user.schoolId) },
       select: { name: true, email: true, phone: true, city: true },
     });
+    const branding = await prisma.$queryRaw`SELECT logo_data FROM public.school_branding WHERE school_id=${BigInt(req.user.schoolId)}`;
+    const branch = currentWorkspace()?.branchId ? (await prisma.$queryRaw`SELECT name,email,phone,logo_data FROM public.school_branch WHERE school_id=${BigInt(req.user.schoolId)} AND id=${BigInt(currentWorkspace().branchId)}`)[0] : null;
     const real = {
-      schoolName: school?.name || DEFAULT_SETTINGS.schoolName,
-      email: school?.email || "",
-      phone: school?.phone || "",
+      schoolName: branch?.name || school?.name || DEFAULT_SETTINGS.schoolName,
+      email: branch?.email || school?.email || "",
+      phone: branch?.phone || school?.phone || "",
     };
 
-    const settings = await prisma.settings.upsert({
+    const settings = currentWorkspace()?.branchId ? (await prisma.settings.findUnique({where:{schoolId:req.user.schoolId}}) || DEFAULT_SETTINGS) : await prisma.settings.upsert({
       where: { schoolId: req.user.schoolId },
       update: {},
       create: { schoolId: req.user.schoolId, ...DEFAULT_SETTINGS, ...real, campus: school?.city || null },
@@ -49,10 +52,11 @@ export const getSettings = async (req, res) => {
     const shown = {
       ...settings,
       schoolName: real.schoolName,
+      logo: branch?.logo_data || branding[0]?.logo_data || null,
       campus: school?.city || null,
       city: school?.city || null,
-      email: real.email || (settings.email === DEFAULT_SETTINGS.email ? "" : settings.email),
-      phone: real.phone || settings.phone || "",
+      email: real.email,
+      phone: real.phone,
     };
 
     res.json({ success: true, data: shown });
@@ -64,70 +68,7 @@ export const getSettings = async (req, res) => {
 };
 
 // ---------------- UPDATE PROFILE ----------------
-export const updateProfile = async (req, res) => {
-  try {
-    if (req.user.role !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "Access denied"
-      });
-    }
-    // The school name is set by Super Admin; the school's contact details are
-    // saved on the school record, which Admission and Fees also use
-    const email = String(req.body.email || "").trim();
-    const phone = String(req.body.phone || "").trim();
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({
-        success: false,
-        message: "A valid contact email is required",
-      });
-    }
-    if (phone.length > 20) {
-      return res.status(400).json({ success: false, message: "Phone must be 20 characters or fewer" });
-    }
-
-    let school;
-    try {
-      school = await prisma.school.update({
-        where: { id: BigInt(req.user.schoolId) },
-        data: { email, phone: phone || null, updated_at: new Date() },
-        select: { name: true, city: true, email: true, phone: true },
-      });
-    } catch (e) {
-      if (e.code === "P2002") {
-        return res.status(409).json({ success: false, message: "Another school already uses this contact email" });
-      }
-      throw e;
-    }
-
-    const saved = await prisma.settings.upsert({
-      where: { schoolId: req.user.schoolId },
-      update: { schoolName: school.name, email, phone },
-      create: {
-        schoolId: req.user.schoolId,
-        ...DEFAULT_SETTINGS,
-        schoolName: school.name,
-        email,
-        phone,
-      },
-    });
-    const updated = { ...saved, schoolName: school.name, campus: school.city, city: school.city };
-
-    await prisma.settingsLog.create({
-      data: {
-        userId: req.user.id,
-        schoolId: req.user.schoolId,
-        action: "UPDATE_SETTINGS",
-        changes: req.body
-      }
-    });
-
-    res.json({ success: true, data: updated });
-  } catch (err) {
-    res.status(400).json({ success: false, message: err.message });
-  }
-};
+export const updateProfile = async (_req, res) => res.status(403).json({success:false,message:"School details are managed in Admission > Settings."});
 
 // ---------------- UPDATE NOTIFICATIONS ----------------
 export const updateNotifications = async (req, res) => {

@@ -1,5 +1,6 @@
 // ── Applications.jsx ────────────────────────────────────────
 import { useState, useEffect } from "react";
+import { fetchSchoolBranches } from "../services/schoolService.js";
 import { useNavigate } from "react-router-dom";
 import { Plus, Search, Download } from "lucide-react";
 import {
@@ -48,6 +49,8 @@ export function Applications() {
   const [bulkEmailOpen, setBulkEmailOpen] = useState(false);
 
   const [search, setSearch] = useState("");
+  const [branch,setBranch]=useState(""); const [branches,setBranches]=useState([]);
+  useEffect(()=>{fetchSchoolBranches().then(setBranches).catch(()=>{});},[]);
   const [filter, setFilter] = useState("all");
   const [showDrop, setShowDrop] = useState(false);
 
@@ -67,8 +70,8 @@ export function Applications() {
       try {
         const [statsData, draftsData, admissionsData] = await Promise.all([
           getApplicationCounts(),
-          getDraftApplications(),
-          getApplications({ limit: 100, offset: 0 }),
+          getDraftApplications(branch),
+          getApplications({ limit: 100, offset: 0, branch }),
         ]);
 
         setStats(statsData);
@@ -77,7 +80,7 @@ export function Applications() {
         const appsList = Array.isArray(admissionsData) ? admissionsData : [];
 
         setApplications(appsList);
-        setFilteredApps(appsList);
+        setFilteredApps(appsList); setSearch(""); setFilter("all"); setSelectedApplicationIds([]);
       } catch (err) {
         setError(err.message || "Failed to load data");
         console.error("Error loading data:", err);
@@ -87,7 +90,7 @@ export function Applications() {
     };
 
     loadData();
-  }, []);
+  }, [branch]);
 
   // Handle search
   const handleSearch = async (value) => {
@@ -101,7 +104,7 @@ export function Applications() {
     }
 
     try {
-      const searchResults = await searchApplications(value);
+      const searchResults = await searchApplications(value,100,branch);
       applyFilter(searchResults, filter);
     } catch (err) {
       setSearchError(err.message);
@@ -165,7 +168,7 @@ export function Applications() {
       }
 
       // Refresh draft applications list
-      const updatedDrafts = await getDraftApplications();
+      const updatedDrafts = await getDraftApplications(branch);
       setDraftApplications(updatedDrafts);
 
       // Refresh counts
@@ -255,6 +258,7 @@ export function Applications() {
         ))}
       </div>
 
+      <div className="form-group mb-4"><label className="form-label">School Branch</label><select className="form-select" value={branch} onChange={e=>setBranch(e.target.value)}><option value="">All branches</option><option value="unassigned">Unassigned</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
       {showDrafts && (
         <div className="card mb-5">
           <div className="card-header">

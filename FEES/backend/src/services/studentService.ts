@@ -205,7 +205,7 @@ export class StudentService {
       search,
       status,
       city,
-      classId,
+      classId, branchId,
       page = 1,
       limit = 10,
     }: {
@@ -214,7 +214,7 @@ export class StudentService {
       status?: string;
       city?: string;
       courseId?: string;
-      classId?: string;
+      classId?: string; branchId?:string;
       page?: number;
       limit?: number;
     }
@@ -226,6 +226,8 @@ export class StudentService {
       school_id: schoolIdBigInt,
     };
 
+    if(branchId==="unassigned")where.branch_id=null;
+    else if(branchId&&/^\d+$/.test(branchId))where.branch_id=BigInt(branchId);
     if (search) {
       where.OR = [
         {

@@ -1,7 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import prisma from "../prisma/index.js";
 import { STATUS_GROUPS } from "./leadService.js";
 
-const prisma = new PrismaClient();
+
 export const getDashboard = async (req, res) => {
   try {
     const schoolId = BigInt(req.user.schoolId);

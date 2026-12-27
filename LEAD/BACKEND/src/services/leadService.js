@@ -1,7 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import prisma from "../prisma/index.js";
 import AppError from "../utils/AppError.js";
 
-const prisma = new PrismaClient();
+
 
 // Lead statuses the LEAD backend and UI use. The database does not constrain
 // lead.follow_up_status (verified in Neon), so this list is the only guard.
@@ -11,6 +11,14 @@ export const LEAD_STATUSES = [
   "converted", "admitted", "inactive", "lost"
 ];
 const allowedStatus = LEAD_STATUSES;
+
+const resolveBranch = async (schoolId, branchId) => {
+  if (!branchId) return null;
+  if (!/^\d+$/.test(String(branchId))) throw new AppError("Invalid school branch",400);
+  const rows = await prisma.$queryRaw`SELECT id FROM public.school_branch WHERE school_id = ${BigInt(schoolId)} AND id = ${BigInt(branchId)} AND active = true`;
+  if (!rows.length) throw new AppError("School branch not found",400);
+  return rows[0].id;
+};
 
 // Status words that mean the same stage (the UI and backend grew different
 // vocabularies). Stats and the pipeline count them together.
@@ -65,6 +73,7 @@ export const STATUS_GROUPS = {
     owner = String(user.id);
   }
 
+  const branchId = await resolveBranch(data.schoolId, data.branchId);
   // Details without a column of their own go into the notes, so nothing typed is lost
   const details = [
     ["Father", [data.fatherName, data.fatherOccupation, data.fatherCompany].filter(Boolean).join(", ")],
@@ -91,6 +100,7 @@ export const STATUS_GROUPS = {
         }
       },
 
+      branch_id: branchId,
       first_name: data.studentFirstName,
       last_name: data.studentLastName,
       phone: data.fatherPhone,
@@ -140,7 +150,7 @@ export const STATUS_GROUPS = {
    GET ALL LEADS
 ========================= */
  const getAllLeadsService = async (filters, schoolId) => {
-  const { page = 1, limit = 6, status, source, counselor, date, search, grade } = filters;
+  const { page = 1, limit = 6, status, source, counselor, date, search, grade, branchId } = filters;
 
   const where = { school_id: BigInt(schoolId) };
 
@@ -149,6 +159,8 @@ export const STATUS_GROUPS = {
     const group = Object.values(STATUS_GROUPS).find((g) => g.includes(status));
     where.follow_up_status = group ? { in: group } : status;
   }
+  if (branchId === "unassigned") where.branch_id = null;
+  else if (branchId && /^\d+$/.test(String(branchId))) where.branch_id = BigInt(branchId);
   if (source) where.source = source;
   if (grade) where.desired_class = grade;
   if (counselor) where.assigned_to = counselor;
@@ -257,7 +269,9 @@ export const STATUS_GROUPS = {
       assignedTo = String(assignee.id);
     }
   }
+  const branchId = data.branchId===undefined?undefined:await resolveBranch(schoolId,data.branchId);
   const updatedLead = await prisma.lead.update({ where: { id: existingLead.id }, data: {
+    ...(branchId!==undefined && {branch_id:branchId}),
     ...(data.studentFirstName !== undefined && { first_name: data.studentFirstName.trim() }),
     ...(data.studentLastName !== undefined && { last_name: data.studentLastName.trim() }),
     ...(data.fatherPhone !== undefined && { phone: data.fatherPhone.trim() }),
@@ -310,7 +324,7 @@ const bulkCreateLeadsService = async (rows, schoolId, actorId) => {
 
   const sid = BigInt(schoolId);
   const academicYear = await prisma.academic_year.findFirst({
-    where: { school_id: sid, status: "active" },
+    where: { school_id: sid, OR: [{status:"active"},{is_active:true}] },
     select: { id: true },
   });
 
@@ -318,7 +332,16 @@ const bulkCreateLeadsService = async (rows, schoolId, actorId) => {
     throw new AppError("No active academic year found for this school", 400);
   }
 
-  const data = rows.map((row) => ({
+  const [users,branches] = await Promise.all([prisma.user.findMany({where:{school_id:sid,status:"active"},select:{id:true}}),prisma.$queryRaw`SELECT id,name FROM public.school_branch WHERE school_id=${sid} AND active=true`]);
+  const userIds = new Set(users.map(u=>String(u.id)));
+  const byName = new Map(branches.map(b=>[b.name.toLowerCase(),b.id]));
+  const errors=[];
+  const valid = rows.filter(row=>{
+    if(row.assignedTo && !userIds.has(row.assignedTo)){errors.push({row:row.importRow,reason:"Counselor is not an active user in this school"});return false;}
+    if(row.branchName && !byName.has(row.branchName.toLowerCase())){errors.push({row:row.importRow,reason:"Branch not found in this school"});return false;}
+    return true;
+  });
+  const data = valid.map((row) => ({
     school_id: sid,
     academic_year_id: academicYear.id,
     first_name: row.studentFirstName,
@@ -328,11 +351,14 @@ const bulkCreateLeadsService = async (rows, schoolId, actorId) => {
     desired_class: row.grade || null,
     source: row.source || "bulk_upload",
     follow_up_status: allowedStatus.includes(row.status) ? row.status : "new",
-    assigned_to: String(actorId),
+    branch_id: row.branchName ? byName.get(row.branchName.toLowerCase()) : null,
+    assigned_to: row.assignedTo || String(actorId),
+    notes: [row.notes, [["Father",[row.fatherName,row.fatherOccupation,row.fatherCompany].filter(Boolean).join(", ")],["Mother",[row.motherName,row.motherOccupation,row.motherCompany].filter(Boolean).join(", ")],["Mother phone",row.motherPhone],["Mother email",row.motherEmail],["Current school",row.currentSchool],["Date of birth",row.dob],["Gender",row.gender]].filter(([,v])=>v).map(([k,v])=>k+": "+v).join("\n")].filter(Boolean).join("\n\n") || null,
     created_by: String(actorId),
   }));
 
-  return prisma.lead.createMany({ data });
+  const result = data.length ? await prisma.lead.createMany({data}) : {count:0};
+  return {...result,errors};
 };
 
  const getLeadStatsService = async (schoolId) => {

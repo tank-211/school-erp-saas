@@ -389,7 +389,7 @@ export const DEFAULT_SOURCES = ["Website", "Walk-in", "Referral", "Phone Inquiry
 
 export const getLookups = async (schoolId) => {
   const sid = BigInt(schoolId);
-  const [classes, years, sources, users] = await Promise.all([
+  const [classes, years, sources, users, branches] = await Promise.all([
     prisma.school_class.findMany({
       where: { school_id: sid },
       select: { class_name: true, class_numeric_value: true },
@@ -410,9 +410,11 @@ export const getLookups = async (schoolId) => {
       select: { id: true, name: true, role: true },
       orderBy: { name: "asc" },
     }),
+    prisma.$queryRaw`SELECT id::text,name,active FROM public.school_branch WHERE school_id=${sid} ORDER BY name`,
   ]);
   const usedSources = sources.map((s) => s.source).filter(Boolean);
   return {
+    branches,
     classes: classes.map((c) => c.class_name),
     academic_years: yearList(years),
     sources: [...new Set([...DEFAULT_SOURCES, ...usedSources])],

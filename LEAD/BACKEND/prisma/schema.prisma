@@ -8,6 +8,7 @@ datasource db {
 }
 
 model Lead {
+  branch_id BigInt?
   id                BigInt         @id @default(autoincrement())
   school_id         BigInt
   academic_year_id  BigInt
@@ -199,6 +200,8 @@ model SettingsLog {
 }
 
 model Application {
+  branch_id BigInt?
+  general_register_no String? @db.VarChar(50)
   id                        BigInt                     @id @default(autoincrement())
   school_id                 BigInt
   academic_year_id          BigInt
@@ -707,6 +710,8 @@ model service_provider_staff {
 }
 
 model student {
+  branch_id BigInt?
+  general_register_no String? @db.VarChar(50)
   id                     BigInt                   @id @default(autoincrement())
   school_id              BigInt
   admission_number       String                   @db.VarChar(50)

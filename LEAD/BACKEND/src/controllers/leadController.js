@@ -1,5 +1,4 @@
-import { PrismaClient } from "@prisma/client";
-const prisma = new PrismaClient();
+import prisma from "../prisma/index.js";
 import {
   createLeadService,
   getAllLeadsService,
@@ -52,6 +51,7 @@ export const getLeads = async (req, res) => {
       page: parseInt(req.query.page) || 1,
       limit: Math.min(parseInt(req.query.limit) || 6, 100),
       grade: req.query.grade,
+      branchId: req.query.branchId,
       status: req.query.status,
       source: req.query.source,
       counselor: req.query.counselor,
@@ -80,6 +80,7 @@ export const getLeads = async (req, res) => {
       status: lead.follow_up_status,
       source: lead.source,
       grade: lead.desired_class || "",
+      branchId: lead.branch_id?.toString() || null,
       assignedTo: lead.assigned_to,
       counselor: ownerName.get(String(lead.assigned_to)) || "Unassigned",
       lastContactedAt: lead.last_contacted_at,
@@ -198,6 +199,13 @@ export const bulkCreateLeads = async (req, res) => {
         studentLastName: pick(row, "studentLastName", "lastName", "last_name"),
         fatherPhone: pick(row, "fatherPhone", "phone"),
         fatherEmail: pick(row, "fatherEmail", "email"),
+        dob: pick(row,"dateOfBirth","dob"), gender: pick(row,"gender"), currentSchool: pick(row,"currentSchool"),
+        fatherName: [pick(row,"fatherFirstName"),pick(row,"fatherLastName")].filter(Boolean).join(" ") || pick(row,"fatherName"),
+        fatherOccupation: pick(row,"fatherOccupation","occupation"), fatherCompany: pick(row,"fatherCompany","company"),
+        motherName: [pick(row,"motherFirstName"),pick(row,"motherLastName")].filter(Boolean).join(" ") || pick(row,"motherName"),
+        motherPhone: pick(row,"motherPhone"), motherEmail: pick(row,"motherEmail"), motherOccupation: pick(row,"motherOccupation"), motherCompany: pick(row,"motherCompany"),
+        assignedTo: pick(row,"counselorId","assignedTo"), branchName: pick(row,"branch","branchName"), notes: pick(row,"notes","remarks"),
+        importRow: index+2,
         grade: pick(row, "grade", "desiredClass", "desired_class"),
         source: pick(row, "source") || "bulk_upload",
         status: pick(row, "status").toLowerCase() || "new",
@@ -219,6 +227,9 @@ export const bulkCreateLeads = async (req, res) => {
       const validStatuses = ["new", "pending", "contacted", "interested", "qualified", "converted", "admitted", "inactive", "lost"];
       if (!validStatuses.includes(lead.status)) { errors.push({ row: index + 2, reason: `Invalid status "${lead.status}"` }); return; }
 
+      if (lead.motherEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.motherEmail)) { errors.push({row:index+2,reason:"Invalid mother email"}); return; }
+      if (lead.gender && !["Male","Female","Other"].includes(lead.gender)) { errors.push({row:index+2,reason:"Invalid gender"}); return; }
+      if (lead.dob && !/^\d{4}-\d{2}-\d{2}$/.test(lead.dob)) { errors.push({row:index+2,reason:"Date of birth must be YYYY-MM-DD"}); return; }
       validLeads.push(lead);
     });
 
@@ -228,8 +239,8 @@ export const bulkCreateLeads = async (req, res) => {
       successResponse(
         {
           created: result.count,
-          failed: errors.length,
-          errors,
+          failed: errors.length + (result.errors || []).length,
+          errors: [...errors, ...(result.errors || [])],
         },
         "Bulk upload processed"
       )

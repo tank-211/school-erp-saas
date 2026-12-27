@@ -6,7 +6,8 @@ const staffLoginLimiter = createLoginLimiter();
 const verifyInternalStaff = require('../src/middleware/verifyInternalStaff');
 const verifySuperAdmin = require('../src/middleware/verifySuperAdmin');
 const { login } = require('../controllers/superAdminAuthController');
-const { getAllSchools, getSchoolById, getStats, createSchool, updateSchool } = require('../controllers/superAdminSchoolController');
+const { listRegistrations, updateRegistrationStatus } = require('../controllers/publicSchoolRegistrationController');
+const { getAllSchools, getSchoolById, getStats, createSchool, updateSchool, deleteSchool } = require('../controllers/superAdminSchoolController');
 const {
   getSchoolGateway,
   saveSchoolGateway,
@@ -42,6 +43,8 @@ router.options('/login', (req, res) => res.sendStatus(204));
 router.post('/login', staffLoginLimiter, login);
 
 // Protected routes
+router.get('/school-registration-requests', verifyInternalStaff, listRegistrations);
+router.patch('/school-registration-requests/:id', verifySuperAdmin, updateRegistrationStatus);
 router.options('/stats', (req, res) => res.sendStatus(204));
 router.options('/schools/:id/renew', (req, res) => res.sendStatus(204));
 router.options('/schools/:id/renewals', (req, res) => res.sendStatus(204));
@@ -91,6 +94,7 @@ router.post('/schools/:id/student-import/batches/:batchId/undo', verifySuperAdmi
 router.patch('/schools/:id/student-import/admissions/:admissionId/class', verifySuperAdmin, studentImport.setClass);
 router.post('/schools/:id/student-import/admissions/:admissionId/documents', verifySuperAdmin, studentImport.addDocument);
 router.patch('/schools/:id', verifySuperAdmin, updateSchool);
+router.delete('/schools/:id', verifySuperAdmin, deleteSchool);
 router.get('/stats', verifyInternalStaff, getStats);
 router.get('/staff', verifyInternalStaff, getAllStaff);
 // Only a super_admin may create platform staff (any role, incl. super_admin)

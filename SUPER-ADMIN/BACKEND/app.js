@@ -54,8 +54,10 @@ app.use((req, res, next) => {
 
 // Route registration
 const superAdminRoutes = require('./routes/superAdminRoutes');
+const { createRegistration } = require('./controllers/publicSchoolRegistrationController');
 const schoolAuthRoutes = require('./routes/schoolAuthRoutes');
 const spAdminRoutes = require('./routes/spAdminRoutes');
+app.post('/api/public/school-registrations', createRegistration);
 app.use('/api/super-admin', superAdminRoutes);
 app.use('/api/school', schoolAuthRoutes);
 app.use('/api/sp-admin', spAdminRoutes);

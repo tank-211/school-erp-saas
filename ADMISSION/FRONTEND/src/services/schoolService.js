@@ -27,3 +27,5 @@ export const fetchSchoolCounselors = async (schoolId) => {
     return [];
   }
 };
+
+export const fetchSchoolBranches=async()=>{const r=await axios.get('/api/schools/me/branches',{headers:getAuthHeader()});return r.data.data||[];};

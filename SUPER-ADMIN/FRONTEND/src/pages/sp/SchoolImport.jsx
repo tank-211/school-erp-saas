@@ -116,13 +116,14 @@ function ImportPanel({ id, canEdit, onImported }) {
                 )}
                 <div className="sp-table-wrap" style={{ maxHeight: 460, overflowY: "auto", marginBottom: 12 }}>
                   <table className="sp-table">
-                    <thead><tr><th>Row</th><th>Adm. No</th><th>Student</th><th>Class</th><th>Fee</th><th>Docs pending</th><th>Problems / notes</th></tr></thead>
+                    <thead><tr><th>Row</th><th>GR No.</th><th>Adm. No</th><th>Student</th><th>Class</th><th>Fee</th><th>Docs pending</th><th>Problems / notes</th></tr></thead>
                     <tbody>
                       {rows.map((r) => {
                         const [cls, label] = FEE[r.fee_status] || FEE.no_fee;
                         return (
                           <tr key={r.row}>
                             <td>{r.row}</td>
+                            <td>{r.general_register_no || "—"}</td>
                             <td>{r.admission_number || "—"}</td>
                             <td>{r.name || "—"}</td>
                             <td>{r.class_label}</td>
@@ -331,3 +332,4 @@ function SchoolImport() {
 }
 
 export default SchoolImport;
+

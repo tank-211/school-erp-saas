@@ -1,7 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import prisma from "../prisma/index.js";
 import fs from "fs";
 
-const prisma = new PrismaClient();
+
 
     export const getApplicationsService = async (school_id) => {
 

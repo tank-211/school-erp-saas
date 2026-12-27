@@ -22,6 +22,7 @@ const STAGE_LABEL = {
 
 const mapLead = (lead) => ({
   id: lead.id,
+  branchId: lead.branchId || "",
   name: lead.name || "Unnamed lead",
   phone: lead.phone || "—",
   email: lead.email || "—",
@@ -68,7 +69,7 @@ export default function Leads() {
   const [users, setUsers] = useState([]);
   const [communicationHistory, setCommunicationHistory] = useState({});
   const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('search') || '')
-  const [filters, setFilters] = useState({ status: 'All Statuses', source: 'All Sources', grade: 'All Grades', counselor: 'All Counselors', date: 'All Time' })
+  const [filters, setFilters] = useState({ status: 'All Statuses', source: 'All Sources', grade: 'All Grades', counselor: 'All Counselors', date: 'All Time', branch: '' })
   // Sources and classes for the filters, from the school's own data
   const [lookups, setLookups] = useState({ sources: [], classes: [] })
   useEffect(() => {
@@ -97,7 +98,10 @@ export default function Leads() {
   useEffect(() => {
     const onLeadsChanged = () => setRefreshKey((k) => k + 1)
     window.addEventListener('leads:changed', onLeadsChanged)
-    return () => window.removeEventListener('leads:changed', onLeadsChanged)
+    const onFocus=()=>{if(document.visibilityState==='visible')onLeadsChanged();};
+    window.addEventListener('focus',onFocus);
+    const timer=setInterval(onFocus,60000);
+    return () => {window.removeEventListener('leads:changed', onLeadsChanged);window.removeEventListener('focus',onFocus);clearInterval(timer);}
   }, [])
   const filtered = leadsData;
   const [searchParams] = useSearchParams();
@@ -199,6 +203,7 @@ export default function Leads() {
         apiFilters.search = search;
       }
 
+      if (filters.branch) apiFilters.branchId=filters.branch;
       if (filters.status !== "All Statuses") {
           apiFilters.status =
               statusMapUIToBackend[filters.status];
@@ -300,6 +305,7 @@ const exportToExcel = async () => {
   try {
     const apiFilters = {};
     if (search.trim()) apiFilters.search = search.trim();
+    if (filters.branch) apiFilters.branchId=filters.branch;
     if (filters.status !== "All Statuses") apiFilters.status = statusMapUIToBackend[filters.status];
     if (filters.source !== "All Sources") apiFilters.source = filters.source;
     if (filters.grade !== "All Grades") apiFilters.grade = filters.grade;
@@ -375,6 +381,7 @@ return (
           <button className="export-btn" onClick={exportToExcel}><DownloadIcon /> Export</button>
         </div>
         <div className="filter-controls">
+          <div className="filt-group"><label className="filt-label">Branch</label><select className="filt-select" value={filters.branch} onChange={e=>{setPage(1);setFilters(f=>({...f,branch:e.target.value}));}}><option value="">All branches</option><option value="unassigned">Unassigned</option>{(lookups.branches||[]).map(b=><option key={b.id} value={b.id}>{b.name}{!b.active?" (inactive)":""}</option>)}</select></div>
           {[
             { label: 'Status', key: 'status', opts: ['All Statuses', ...Object.keys(statusMapUIToBackend)] },
             { label: 'Source', key: 'source', opts: ['All Sources', ...(lookups.sources || [])] },
@@ -474,7 +481,7 @@ return (
         <div className="leads-table-section"><div className="leads-table-toolbar"><div><h2>All Leads</h2><p>Review, filter and manage your admission enquiries.</p></div><span className="leads-result-count">{leadsData.length} shown · Page {page} of {totalPages}</span></div><div className="leads-table-wrap">
           <table className="leads-table">
             <thead><tr>
-              <th>Student &amp; Contact</th><th>Grade</th><th>Source</th><th>Status</th><th>Assigned Counselor</th><th>Last Contact</th><th>Action</th>
+              <th>Student &amp; Contact</th><th>Grade</th><th>Branch</th><th>Source</th><th>Status</th><th>Assigned Counselor</th><th>Last Contact</th><th>Action</th>
             </tr></thead>
             <tbody>
               {filtered.map(lead => (
@@ -485,7 +492,7 @@ return (
                       <div><div className="lead-table-name">{lead.name}</div><div className="lead-table-contact">{lead.phone} · {lead.email}</div></div>
                     </div>
                   </td>
-                  <td><span className="badge badge-gray">{lead.grade}</span></td>
+                  <td><span className="badge badge-gray">{lead.grade}</span></td><td onClick={e=>e.stopPropagation()}><select aria-label={"Branch for "+lead.name} value={lead.branchId} onChange={async e=>{try{await leadsAPI.update(lead.id,{branchId:e.target.value});setRefreshKey(k=>k+1);}catch(err){setLeadsError(err.message);}}}><option value="">Unassigned</option>{(lookups.branches||[]).filter(b=>b.active||b.id===lead.branchId).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></td>
                   
                   <td><div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}><span className="src-dot" style={{ background: lead.sourceColor }} />{lead.source}</div></td>
                   <td><span className={`badge ${statusMap[lead.status] || 'badge-gray'}`}>{lead.status}</span></td>
@@ -572,3 +579,4 @@ function WhatsAppIcon() { return <svg width="16" height="16" viewBox="0 0 24 24"
 function EmailIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> }
 function SmsIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9333ea" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 20l1-4.5a8.5 8.5 0 1 1 17-4Z"/></svg> }
 function CallIcon() { return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1A19.5 19.5 0 0 1 4.7 12 19.8 19.8 0 0 1 1.6 3.5 2 2 0 0 1 3.6 1.3h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.9 8.9a16 16 0 0 0 6.1 6.1l1-1a2 2 0 0 1 2.1-.5c.9.4 1.8.6 2.8.7a2 2 0 0 1 2.1 2.1Z"/></svg> }
+

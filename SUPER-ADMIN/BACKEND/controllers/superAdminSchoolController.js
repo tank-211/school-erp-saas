@@ -492,4 +492,42 @@ const updateSchool = async (req, res) => {
   }
 };
 
-module.exports = { getAllSchools, getSchoolById, getStats, createSchool, updateSchool, defaultAcademicYear, trialEndDate };
+// DELETE /api/super-admin/schools/:id — permanently delete one tenant and its school-scoped records.
+// The school foreign keys are configured with ON DELETE CASCADE. The operation
+// is transactional; if any dependent record prevents deletion, nothing is removed.
+const deleteSchool = async (req, res) => {
+  try {
+    const rawId = String(req.params.id || "");
+    if (!/^\d+$/.test(rawId)) {
+      return res.status(400).json({ error: "Invalid school id." });
+    }
+
+    const id = BigInt(rawId);
+    const school = await prisma.school.findUnique({ where: { id }, select: { id: true, name: true } });
+    if (!school) {
+      return res.status(404).json({ error: "School not found." });
+    }
+
+    const confirmation = String(req.body?.confirm_name || "").trim();
+    if (confirmation !== school.name) {
+      return res.status(400).json({ error: "Confirmation name does not match. No data was deleted." });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.school.delete({ where: { id } });
+    });
+
+    return res.json({ message: `${school.name} and its school-scoped records were permanently deleted.`, school_id: rawId });
+  } catch (err) {
+    console.error("Delete school error:", err);
+    if (err.code === "P2025") {
+      return res.status(404).json({ error: "School not found." });
+    }
+    if (err.code === "P2003") {
+      return res.status(409).json({ error: "This school has related records that are not configured for cascading deletion. No data was deleted; review the database relations before retrying." });
+    }
+    return res.status(500).json({ error: "Failed to delete school. No partial deletion was committed." });
+  }
+};
+
+module.exports = { getAllSchools, getSchoolById, getStats, createSchool, updateSchool, deleteSchool, defaultAcademicYear, trialEndDate };
